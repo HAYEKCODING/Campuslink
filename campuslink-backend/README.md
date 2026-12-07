@@ -633,6 +633,11 @@ psql -U postgres -d campuslink_db -f database/schema.postgresql.sql
 > [`database/migration-profile-preferences.postgresql.sql`](./database/migration-profile-preferences.postgresql.sql)
 > sur Neon avant de déployer le backend mis à jour. Les colonnes ont des valeurs
 > par défaut actives afin de conserver le comportement actuel des comptes existants.
+>
+> Avant de déployer une version qui ajoute le blocage des membres, exécuter une fois
+> [`database/migration-user-blocks.postgresql.sql`](./database/migration-user-blocks.postgresql.sql)
+> sur la base PostgreSQL de production. `ddl-auto: validate` vérifie le schéma mais
+> ne crée pas les tables manquantes.
 
 ---
 
