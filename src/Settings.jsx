@@ -520,13 +520,18 @@ export default function Settings() {
       ];
       return (
         <div className="space-y-5">
-          <div>
+          <div className="rounded-2xl border border-brand-100 bg-brand-50/60 p-4">
             <h2 className="text-sm font-bold text-slate-800 mb-1">Préférences d'alertes</h2>
+            <p className="mb-2 text-xs text-slate-500">
+              Lorsque vous êtes hors ligne, un email est envoyé à l'adresse de votre compte pour
+              chaque nouvel abonnement ou nouveau message. Désactivez une catégorie ci-dessous pour
+              ne plus recevoir ces emails.
+            </p>
             {notificationTypes.map(([key, label]) => (
               <ToggleRow
                 key={key}
                 label={label}
-                  description="Désactiver l'alerte temps réel ; la notification reste disponible dans le centre."
+                  description="Notification dans l'app et email si vous êtes hors ligne."
                   checked={preferences[key]}
                   onChange={(value) => updatePreference(key, value)}
               />
@@ -568,8 +573,13 @@ export default function Settings() {
                         <p className="text-sm text-slate-700">{notification.contenu}</p>
                       )}
                       {notification.dateCreation && (
-                        <time className="text-xs text-slate-400">
-                          {new Date(notification.dateCreation).toLocaleString()}
+                        <time className="mt-1 block text-xs text-slate-400">
+                          {new Date(notification.dateCreation).toLocaleString("fr-FR", {
+                            day: "2-digit",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
                         </time>
                       )}
                     </div>
@@ -665,7 +675,7 @@ export default function Settings() {
 
   return (
     <Layout active="Paramètres" showSearch={false}>
-      <div className="max-w-lg mx-auto bg-white rounded-2xl shadow-sm p-6">
+      <div className="mx-auto max-w-2xl rounded-3xl border border-slate-200/70 bg-white p-6 shadow-soft md:p-8">
         {selectedItem ? (
           <>
             <button

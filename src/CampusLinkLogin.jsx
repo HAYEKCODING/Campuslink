@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Mail, Lock, Eye, EyeOff, GraduationCap } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
+import AuthShell from "./components/ui/AuthShell";
 import { getOAuthProviders, login, requestPasswordReset, startOAuth } from "./services/authService";
 
 /**
@@ -20,7 +21,7 @@ function InputField({ icon: Icon, placeholder, type = "text", toggle, value, onC
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full pl-10 pr-10 py-3 text-sm rounded-lg border border-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
+        className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-10 pr-10 text-sm text-slate-800 placeholder:text-slate-400 transition focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand-400"
       />
       {toggle && (
         <button
@@ -122,15 +123,10 @@ export default function CampusLinkLogin() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 font-sans">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-sm p-8">
-        <div className="flex items-center gap-2 justify-center mb-6">
-          <GraduationCap className="w-6 h-6 text-brand-600" />
-        </div>
-
-        <h1 className="text-2xl font-extrabold text-center mb-1">Se connecter</h1>
-        <p className="text-sm text-slate-400 text-center mb-8">Bienvenue de retour !</p>
-
+    <AuthShell
+      title="Se connecter"
+      subtitle="Bienvenue de retour ! Retrouvez vos contacts et vos conversations."
+    >
         <form className="space-y-4" onSubmit={handleSubmit}>
           <InputField icon={Mail} placeholder="Email" type="email" value={email} onChange={setEmail} />
           <InputField icon={Lock} placeholder="Mot de passe" toggle value={password} onChange={setPassword} />
@@ -159,11 +155,14 @@ export default function CampusLinkLogin() {
           </div>
 
           {resetMode && (
-            <div className="rounded-lg bg-slate-50 p-3 space-y-2">
+            <div className="space-y-2 rounded-2xl bg-slate-50 p-4">
               <p className="text-xs text-slate-500">
                 Recevez un lien de réinitialisation par email.
               </p>
-              <form onSubmit={handlePasswordReset} className="flex gap-2">
+              {/* Pas de <form> imbriqué : le navigateur ignore un formulaire
+                  placé dans un autre, et le bouton soumettrait la connexion
+                  au lieu d'envoyer le lien de réinitialisation. */}
+              <div className="flex gap-2">
                 <input
                   type="email"
                   required
@@ -171,16 +170,17 @@ export default function CampusLinkLogin() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Votre email"
                   aria-label="Email pour réinitialiser le mot de passe"
-                  className="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-400"
+                  className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-400"
                 />
                 <button
-                  type="submit"
+                  type="button"
+                  onClick={handlePasswordReset}
                   disabled={resetStatus === "sending"}
-                  className="px-3 py-2 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-lg disabled:opacity-60"
+                  className="rounded-xl bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
                 >
                   {resetStatus === "sending" ? "..." : "Envoyer"}
                 </button>
-              </form>
+              </div>
               {resetStatus === "sent" && (
                 <p className="text-xs text-emerald-600">
                   Si un compte existe, un email de réception vient d'être envoyé.
@@ -199,9 +199,10 @@ export default function CampusLinkLogin() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full bg-gradient-to-r from-brand-600 to-accent-500 hover:from-brand-700 hover:to-accent-600 transition-colors text-white text-sm font-semibold py-3 rounded-lg disabled:opacity-60"
+            className="cl-btn-primary w-full py-3"
           >
             {submitting ? "Connexion..." : "Se connecter"}
+            {!submitting && <ArrowRight className="h-4 w-4" />}
           </button>
         </form>
 
@@ -218,7 +219,7 @@ export default function CampusLinkLogin() {
             onClick={() => handleOAuth("google")}
             title={oauthProviders?.google ? "Continuer avec Google" : "Google OAuth n'est pas configuré"}
             aria-label="Continuer avec Google"
-            className="flex items-center justify-center py-2.5 rounded-lg border border-slate-200 enabled:hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center justify-center rounded-2xl border border-slate-200 py-3 transition enabled:hover:border-slate-300 enabled:hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <GoogleIcon />
           </button>
@@ -228,7 +229,7 @@ export default function CampusLinkLogin() {
             onClick={() => handleOAuth("facebook")}
             title={oauthProviders?.facebook ? "Continuer avec Facebook" : "Facebook OAuth n'est pas configuré"}
             aria-label="Continuer avec Facebook"
-            className="flex items-center justify-center py-2.5 rounded-lg border border-slate-200 enabled:hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center justify-center rounded-2xl border border-slate-200 py-3 transition enabled:hover:border-slate-300 enabled:hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <FacebookIcon />
           </button>
@@ -237,19 +238,18 @@ export default function CampusLinkLogin() {
             disabled
             title="Connexion OAuth bientôt disponible"
             aria-label="Continuer avec Apple (bientôt disponible)"
-            className="flex items-center justify-center py-2.5 rounded-lg border border-slate-200 opacity-50 cursor-not-allowed"
+            className="flex cursor-not-allowed items-center justify-center rounded-2xl border border-slate-200 py-3 opacity-50"
           >
             <AppleIcon />
           </button>
         </div>
 
-        <p className="text-sm text-slate-500 text-center mt-6">
+        <p className="mt-8 text-center text-sm text-slate-500">
           Pas encore membre ?{" "}
-          <Link to="/inscription" className="text-brand-600 font-semibold hover:underline">
+          <Link to="/inscription" className="font-semibold text-brand-700 hover:underline">
             Créer un compte
           </Link>
         </p>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

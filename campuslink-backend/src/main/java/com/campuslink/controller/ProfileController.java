@@ -6,6 +6,7 @@ import com.campuslink.enums.Gender;
 import com.campuslink.dto.response.ApiResponse;
 import com.campuslink.dto.response.PageResponse;
 import com.campuslink.dto.response.ProfileResponse;
+import com.campuslink.integration.UserBlockQueryPort;
 import com.campuslink.security.UserPrincipal;
 import com.campuslink.service.ProfileSearchService;
 import com.campuslink.service.ProfileService;
@@ -32,6 +33,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -56,6 +58,7 @@ public class ProfileController {
 
     private final ProfileService profileService;
     private final ProfileSearchService profileSearchService;
+    private final UserBlockQueryPort userBlockQueryPort;
 
     @PostMapping("/me")
     @ResponseStatus(HttpStatus.CREATED)
@@ -90,8 +93,12 @@ public class ProfileController {
 
     @GetMapping("/{profileId}/public")
     @Operation(summary = "Afficher le profil public d'un utilisateur", description = "Endpoint public, accessible sans authentification.")
-    public ApiResponse<ProfileResponse> getPublicProfile(@PathVariable UUID profileId) {
-        ProfileResponse response = profileService.getPublicProfile(profileId);
+    public ApiResponse<ProfileResponse> getPublicProfile(@PathVariable UUID profileId,
+                                                           @AuthenticationPrincipal UserPrincipal principal) {
+        // Le visiteur authentifié est transmis au service : un profil bloqué
+        // (dans un sens ou dans l'autre) se comporte comme un profil inexistant.
+        UUID viewerId = principal != null ? principal.getId() : null;
+        ProfileResponse response = profileService.getPublicProfile(profileId, viewerId);
         return ApiResponse.success(response);
     }
 
@@ -131,8 +138,16 @@ public class ProfileController {
 
             @PageableDefault(size = 20, sort = "firstName") Pageable pageable,
 
-            @Parameter(description = "Utilisateur connecté — son propre profil est exclu des résultats (null si anonyme)")
+            @Parameter(description = "Utilisateur connecté — son profil et ceux des membres bloqués sont exclus des résultats (null si anonyme)")
             @AuthenticationPrincipal UserPrincipal principal) {
+
+        // L'utilisateur courant et les membres bloqués (dans un sens ou dans
+        // l'autre) disparaissent de la découverte.
+        Set<UUID> excludedUserIds = new HashSet<>();
+        if (principal != null) {
+            excludedUserIds.add(principal.getId());
+            excludedUserIds.addAll(userBlockQueryPort.utilisateursBloquesAvec(principal.getId()));
+        }
 
         ProfileSearchCriteria criteria = ProfileSearchCriteria.builder()
                 .minAge(minAge)
@@ -143,7 +158,7 @@ public class ProfileController {
                 .neighborhood(neighborhood)
                 .city(city)
                 .interests(interests)
-                .excludedUserId(principal != null ? principal.getId() : null)
+                .excludedUserIds(excludedUserIds)
                 .build();
 
         var results = profileSearchService.search(criteria, pageable);

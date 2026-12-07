@@ -8,6 +8,7 @@ import com.campuslink.realtime.dto.response.CallSignalResponse;
 import com.campuslink.realtime.entity.Match;
 import com.campuslink.realtime.entity.enums.MatchStatus;
 import com.campuslink.realtime.entity.enums.NotificationType;
+import com.campuslink.realtime.service.BlockService;
 import com.campuslink.realtime.service.MatchService;
 import com.campuslink.realtime.service.NotificationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -25,10 +26,11 @@ class CallSignalingControllerTest {
     private static final String CALL_ID = "7ce2e4a3-e579-49b0-84bb-cd41b04c4e43";
 
     private final MatchService matchService = mock(MatchService.class);
+    private final BlockService blockService = mock(BlockService.class);
     private final NotificationService notificationService = mock(NotificationService.class);
     private final SimpMessagingTemplate messagingTemplate = mock(SimpMessagingTemplate.class);
     private final CallSignalingController controller = new CallSignalingController(
-            matchService, notificationService, messagingTemplate, new ObjectMapper());
+            matchService, blockService, notificationService, messagingTemplate, new ObjectMapper());
     private final Match match = Match.builder().id(12L).utilisateur1Id(1L).utilisateur2Id(2L)
             .statut(MatchStatus.ACTIF).build();
 
@@ -45,6 +47,18 @@ class CallSignalingControllerTest {
                         && event.getFromUserId().equals(1L)
                         && event.getType() == CallSignalType.INVITE
                         && event.getMediaType() == CallMediaType.VIDEO));
+    }
+
+    @Test
+    void refuseUnAppelQuandUnBlocageExiste() {
+        when(matchService.getMatchOuException(12L)).thenReturn(match);
+        doThrow(new ForbiddenException("bloqué"))
+                .when(blockService).verifierInteractionAutorisee(1L, 2L);
+
+        assertThrows(ForbiddenException.class,
+                () -> controller.signal(request(CallSignalType.INVITE, CallMediaType.AUDIO, null), principal(1L)));
+
+        verifyNoInteractions(messagingTemplate, notificationService);
     }
 
     @Test

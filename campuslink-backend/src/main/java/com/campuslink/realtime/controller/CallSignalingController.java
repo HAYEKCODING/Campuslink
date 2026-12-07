@@ -7,6 +7,7 @@ import com.campuslink.realtime.dto.response.CallSignalResponse;
 import com.campuslink.realtime.entity.Match;
 import com.campuslink.realtime.entity.enums.MatchStatus;
 import com.campuslink.realtime.entity.enums.NotificationType;
+import com.campuslink.realtime.service.BlockService;
 import com.campuslink.realtime.service.MatchService;
 import com.campuslink.realtime.service.NotificationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -31,6 +32,7 @@ public class CallSignalingController {
     private static final long INVITE_TIMEOUT_SECONDS = 60;
 
     private final MatchService matchService;
+    private final BlockService blockService;
     private final NotificationService notificationService;
     private final SimpMessagingTemplate messagingTemplate;
     private final ObjectMapper objectMapper;
@@ -54,8 +56,10 @@ public class CallSignalingController {
         if (match.getStatut() != MatchStatus.ACTIF) {
             throw new DuplicateResourceException("Les appels sont indisponibles pour cette conversation.");
         }
-
         if (request.getType() == CallSignalRequest.CallSignalType.INVITE) {
+            // Un blocage empêche uniquement les nouveaux appels : les signaux
+            // de fin d'un appel déjà en cours restent acceptés.
+            blockService.verifierInteractionAutorisee(senderId, match.autreUtilisateur(senderId));
             invite(request, match, senderId);
             return;
         }

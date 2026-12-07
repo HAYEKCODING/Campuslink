@@ -6,6 +6,7 @@ import com.campuslink.realtime.dto.request.TypingEvent;
 import com.campuslink.realtime.dto.response.TypingNotification;
 import com.campuslink.realtime.entity.Match;
 import com.campuslink.realtime.entity.enums.MatchStatus;
+import com.campuslink.realtime.service.BlockService;
 import com.campuslink.realtime.service.MatchService;
 import com.campuslink.realtime.service.MessageService;
 import jakarta.validation.Valid;
@@ -36,6 +37,7 @@ public class ChatWebSocketController {
 
     private final MessageService messageService;
     private final MatchService matchService;
+    private final BlockService blockService;
     private final SimpMessagingTemplate messagingTemplate;
 
     @MessageMapping("/chat.send")
@@ -52,6 +54,7 @@ public class ChatWebSocketController {
         if (match.getStatut() != MatchStatus.ACTIF) {
             throw new DuplicateResourceException("Ce match n'est plus actif : messagerie indisponible");
         }
+        blockService.verifierInteractionAutorisee(userId, match.autreUtilisateur(userId));
         TypingNotification notification = TypingNotification.builder()
                 .matchId(event.getMatchId())
                 .utilisateurId(userId)

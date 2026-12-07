@@ -2,6 +2,8 @@ package com.campuslink.realtime.service.impl;
 
 import com.campuslink.realtime.dto.request.ReportRequest;
 import com.campuslink.realtime.dto.response.ReportResponse;
+import com.campuslink.entity.User;
+import com.campuslink.enums.RoleName;
 import com.campuslink.realtime.entity.Report;
 import com.campuslink.realtime.entity.enums.NotificationType;
 import com.campuslink.realtime.entity.enums.ReportStatus;
@@ -48,11 +50,19 @@ public class ReportServiceImpl implements ReportService {
                 .build();
         report = reportRepository.save(report);
 
-        // Notifie les administrateurs/moderateurs pourrait passer par un canal /topic/admin/reports
-        // (a brancher cote frontend admin ; ici on notifie via le meme mecanisme que les autres evenements)
-        notificationService.creerEtEnvoyer(
-                request.getCibleId(), NotificationType.SIGNALEMENT,
-                "Un signalement vous concernant a ete enregistre", report.getId());
+        // Le membre signale n'est jamais notifie : l'alerter l'informerait du
+        // signalement. Il est remonte aux administrateurs, seuls habilites a le
+        // traiter (un administrateur qui serait la cible n'est pas alerte non plus).
+        for (User administrateur : userRepository.findAllByRoles_Name(RoleName.ADMIN)) {
+            Long administrateurId = administrateur.getLegacyId();
+            if (administrateurId == null || administrateurId.equals(request.getCibleId())) {
+                continue;
+            }
+            notificationService.creerEtEnvoyer(
+                    administrateurId, NotificationType.SIGNALEMENT,
+                    "Nouveau signalement (profil #" + request.getCibleId() + ") : " + request.getMotif(),
+                    report.getId());
+        }
 
         return toResponse(report);
     }

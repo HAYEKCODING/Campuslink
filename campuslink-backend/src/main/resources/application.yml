@@ -88,6 +88,9 @@ server:
 
 # ===================== JWT =====================
 application:
+  # URL publique du frontend : sert aux redirections OAuth2 et aux liens
+  # profonds des emails d'activité (abonnement, nouveau message).
+  frontend-url: ${FRONTEND_URL:${OAUTH2_FRONTEND_URL:http://localhost:5173}}
   oauth2:
     frontend-url: ${OAUTH2_FRONTEND_URL:http://localhost:5173}
   jwt:
@@ -124,6 +127,16 @@ application:
     turn-urls: ${WEBRTC_TURN_URLS:}
     turn-shared-secret: ${WEBRTC_TURN_SHARED_SECRET:}
     turn-credential-ttl-seconds: ${WEBRTC_TURN_CREDENTIAL_TTL_SECONDS:3600}
+
+  # ===================== Emails d'activité =====================
+  # Alertes envoyées par email UNIQUEMENT si le membre est hors ligne
+  # (aucune session WebSocket ouverte) et si la catégorie est active dans ses
+  # préférences. Le délai évite un email par message quand une conversation
+  # s'enchaîne.
+  notifications:
+    email:
+      enabled: ${NOTIFICATION_EMAIL_ENABLED:true}
+      cooldown-minutes: ${NOTIFICATION_EMAIL_COOLDOWN_MINUTES:10}
 
   # ===================== Envoi d'emails =====================
   mail:

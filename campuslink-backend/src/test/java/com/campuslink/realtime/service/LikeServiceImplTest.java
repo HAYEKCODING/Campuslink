@@ -7,10 +7,12 @@ import com.campuslink.realtime.entity.enums.MatchStatus;
 import com.campuslink.realtime.entity.enums.NotificationType;
 import com.campuslink.realtime.integration.UserDirectoryPort;
 import com.campuslink.exception.DuplicateResourceException;
+import com.campuslink.exception.ForbiddenException;
 import com.campuslink.exception.ResourceNotFoundException;
 import com.campuslink.realtime.repository.LikeRepository;
 import com.campuslink.repository.UserRepository;
 import com.campuslink.realtime.service.impl.LikeServiceImpl;
+import com.campuslink.service.NotificationEmailService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -40,6 +42,10 @@ class LikeServiceImplTest {
     private UserRepository userRepository;
     @Mock
     private UserDirectoryPort userDirectoryPort;
+    @Mock
+    private NotificationEmailService notificationEmailService;
+    @Mock
+    private BlockService blockService;
 
     @InjectMocks
     private LikeServiceImpl likeService;
@@ -110,6 +116,16 @@ class LikeServiceImplTest {
 
         assertThat(response.isMatchCree()).isFalse();
         verify(notificationService, never()).creerEtEnvoyer(any(), eq(NotificationType.MATCH), any(), any());
+    }
+
+    @Test
+    void liker_refuseQuandUnBlocageExiste() {
+        doThrow(new ForbiddenException("bloqué"))
+                .when(blockService).verifierInteractionAutorisee(EMETTEUR, CIBLE);
+
+        assertThrows(ForbiddenException.class, () -> likeService.liker(EMETTEUR, CIBLE));
+        verify(likeRepository, never()).save(any());
+        verifyNoInteractions(notificationEmailService);
     }
 
     @Test

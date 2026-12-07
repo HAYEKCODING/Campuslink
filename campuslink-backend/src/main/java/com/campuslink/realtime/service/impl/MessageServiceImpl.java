@@ -16,11 +16,13 @@ import com.campuslink.exception.DuplicateResourceException;
 import com.campuslink.realtime.repository.MessageRepository;
 import com.campuslink.realtime.service.MatchService;
 import com.campuslink.realtime.service.MessageService;
+import com.campuslink.realtime.service.BlockService;
 import com.campuslink.realtime.service.NotificationService;
 import com.campuslink.realtime.service.ChatMediaFileValidator;
 import com.campuslink.realtime.service.ChatMediaFileValidator.ValidatedChatMedia;
 import com.campuslink.realtime.service.ChatMediaStorage;
 import com.campuslink.realtime.integration.UserDirectoryPort;
+import com.campuslink.service.NotificationEmailService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -52,6 +54,8 @@ public class MessageServiceImpl implements MessageService {
     private final ChatMediaStorage chatMediaStorage;
     private final ChatMediaProperties chatMediaProperties;
     private final UserDirectoryPort userDirectoryPort;
+    private final NotificationEmailService notificationEmailService;
+    private final BlockService blockService;
 
     @Override
     @Transactional
@@ -63,6 +67,9 @@ public class MessageServiceImpl implements MessageService {
             throw new DuplicateResourceException("Ce match n'est plus actif : messagerie indisponible");
         }
 
+        Long destinataireId = match.autreUtilisateur(expediteurId);
+        blockService.verifierInteractionAutorisee(expediteurId, destinataireId);
+
         Message message = Message.builder()
                 .matchId(matchId)
                 .expediteurId(expediteurId)
@@ -73,7 +80,6 @@ public class MessageServiceImpl implements MessageService {
         MessageResponse response = toResponse(message);
 
         // Le destinataire ne reçoit le message qu'une fois sa persistance validée.
-        Long destinataireId = match.autreUtilisateur(expediteurId);
         String nomExpediteur = userDirectoryPort.trouverApercu(expediteurId)
                 .map(UserDirectoryPort.ApercuUtilisateur::nom)
                 .filter(nom -> nom != null && !nom.isBlank())
@@ -83,6 +89,8 @@ public class MessageServiceImpl implements MessageService {
 
         notificationService.creerEtEnvoyer(
                 destinataireId, NotificationType.MESSAGE, nomExpediteur + " vous a envoyé un message.", matchId);
+        // Relais email si le destinataire est hors ligne (anti-spam intégré).
+        notificationEmailService.envoyerAlerteMessage(destinataireId, nomExpediteur, contenu, matchId);
 
         return response;
     }
@@ -93,6 +101,9 @@ public class MessageServiceImpl implements MessageService {
         Match match = matchService.getMatchOuException(matchId);
         matchService.verifierParticipant(match, expediteurId);
         verifierMatchActif(match);
+
+        Long destinataireId = match.autreUtilisateur(expediteurId);
+        blockService.verifierInteractionAutorisee(expediteurId, destinataireId);
 
         ValidatedChatMedia validated = ChatMediaFileValidator.validate(file, chatMediaProperties);
         String storageKey = chatMediaStorage.store(file, validated.extension());
@@ -110,7 +121,6 @@ public class MessageServiceImpl implements MessageService {
         message = messageRepository.saveAndFlush(message);
         MessageResponse response = toResponse(message);
 
-        Long destinataireId = match.autreUtilisateur(expediteurId);
         String nomExpediteur = userDirectoryPort.trouverApercu(expediteurId)
                 .map(UserDirectoryPort.ApercuUtilisateur::nom)
                 .filter(nom -> nom != null && !nom.isBlank())
@@ -119,6 +129,8 @@ public class MessageServiceImpl implements MessageService {
                 messagingTemplate.convertAndSendToUser(destinataireId.toString(), "/queue/messages", response));
         notificationService.creerEtEnvoyer(
                 destinataireId, NotificationType.MESSAGE, nomExpediteur + " vous a envoyé une pièce jointe.", matchId);
+        notificationEmailService.envoyerAlerteMessage(
+                destinataireId, nomExpediteur, "Pièce jointe : " + validated.fileName(), matchId);
         return response;
     }
 

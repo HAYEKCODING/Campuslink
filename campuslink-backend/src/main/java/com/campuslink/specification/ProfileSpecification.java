@@ -86,13 +86,14 @@ public final class ProfileSpecification {
                 }
             }
 
-            // ===================== Exclusion de l'utilisateur courant =====================
-            // Le profil de l'appelant authentifié ne fait pas partie des
-            // résultats (feed de découverte, recherche) : on ne se voit pas soi-
-            // même et on ne peut pas se liker.
-            if (criteria.getExcludedUserId() != null) {
-                predicates.add(criteriaBuilder.notEqual(
-                        root.get("user").get("id"), criteria.getExcludedUserId()));
+            // ===================== Exclusions (soi-même et membres bloqués) =====================
+            // L'appelant authentifié ne se voit pas lui-même dans la découverte,
+            // et un blocage (dans un sens ou dans l'autre) en retire le membre :
+            // il ne doit plus apparaître dans le feed de celui qui l'a bloqué,
+            // ni voir celui-ci dans le sien.
+            if (criteria.getExcludedUserIds() != null && !criteria.getExcludedUserIds().isEmpty()) {
+                predicates.add(criteriaBuilder.not(
+                        root.get("user").get("id").in(criteria.getExcludedUserIds())));
             }
 
             return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
