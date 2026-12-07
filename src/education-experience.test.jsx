@@ -33,6 +33,7 @@ describe("CampusLink educational experience", () => {
     expect(markup).toContain("Recherche par centres");
     expect(markup).toContain("Trouvez des binômes de révision et des partenaires de projet");
     expect(markup).not.toMatch(/amour|match|like|❤|♥|💖|💕/i);
+    expect(markup).toContain('id="accueil" class="relative scroll-mt-28 overflow-hidden bg-white text-ink-900"');
   });
 
   it("shows reciprocal subscriptions as contacts without heart branding", () => {
