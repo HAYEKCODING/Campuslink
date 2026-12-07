@@ -321,6 +321,22 @@ CREATE TABLE IF NOT EXISTS likes (
 CALL campuslink_create_index('likes', 'idx_like_emetteur', 'emetteur_id');
 CALL campuslink_create_index('likes', 'idx_like_cible', 'cible_id');
 
+-- Blocages directionnels entre membres (module sécurité / messagerie).
+CREATE TABLE IF NOT EXISTS user_blocks (
+    id            BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    bloqueur_id   BIGINT       NOT NULL,
+    bloque_id     BIGINT       NOT NULL,
+    date_blocage  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    CONSTRAINT uk_block_bloqueur_cible UNIQUE (bloqueur_id, bloque_id),
+    CONSTRAINT fk_block_bloqueur FOREIGN KEY (bloqueur_id)
+        REFERENCES users (legacy_id) ON DELETE CASCADE,
+    CONSTRAINT fk_block_bloque FOREIGN KEY (bloque_id)
+        REFERENCES users (legacy_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CALL campuslink_create_index('user_blocks', 'idx_block_bloqueur', 'bloqueur_id');
+CALL campuslink_create_index('user_blocks', 'idx_block_bloque', 'bloque_id');
+
 CREATE TABLE IF NOT EXISTS matches (
     id               BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
     utilisateur1_id  BIGINT       NOT NULL,

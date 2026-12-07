@@ -6,12 +6,15 @@ import com.campuslink.exception.ForbiddenException;
 import com.campuslink.exception.ResourceNotFoundException;
 import com.campuslink.realtime.integration.UserDirectoryPort;
 import com.campuslink.realtime.repository.MatchRepository;
+import com.campuslink.realtime.repository.MessageRepository;
 import com.campuslink.realtime.service.impl.MatchServiceImpl;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -28,10 +31,20 @@ class MatchServiceImplTest {
     private MatchRepository matchRepository;
 
     @Mock
+    private MessageRepository messageRepository;
+
+    @Mock
     private UserDirectoryPort userDirectoryPort;
 
     @InjectMocks
     private MatchServiceImpl matchService;
+
+    @BeforeEach
+    void setUp() {
+        // Les listes de matchs calculent un aperçu : sans message, page vide.
+        lenient().when(messageRepository.findAllByMatchIdOrderByDateEnvoiDesc(any(), any()))
+                .thenReturn(Page.empty());
+    }
 
     @Test
     void creerSiAbsent_reutiliseMatchExistant() {

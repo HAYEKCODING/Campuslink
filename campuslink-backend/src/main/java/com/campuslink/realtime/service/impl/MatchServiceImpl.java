@@ -3,12 +3,16 @@ package com.campuslink.realtime.service.impl;
 import com.campuslink.realtime.dto.response.MatchResponse;
 import com.campuslink.realtime.entity.Match;
 import com.campuslink.realtime.entity.enums.MatchStatus;
+import com.campuslink.realtime.entity.Message;
+import com.campuslink.realtime.entity.enums.MessageStatus;
 import com.campuslink.realtime.integration.UserDirectoryPort;
 import com.campuslink.exception.ForbiddenException;
 import com.campuslink.exception.ResourceNotFoundException;
 import com.campuslink.realtime.repository.MatchRepository;
+import com.campuslink.realtime.repository.MessageRepository;
 import com.campuslink.realtime.service.MatchService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,7 +24,10 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class MatchServiceImpl implements MatchService {
 
+    private static final int APERCU_MAX_LENGTH = 80;
+
     private final MatchRepository matchRepository;
+    private final MessageRepository messageRepository;
     private final UserDirectoryPort userDirectoryPort;
 
     @Override
@@ -86,6 +93,14 @@ public class MatchServiceImpl implements MatchService {
         UserDirectoryPort.ApercuUtilisateur apercu =
                 userDirectoryPort.trouverApercu(autreUtilisateurId).orElse(null);
 
+        Message dernier = messageRepository
+                .findAllByMatchIdOrderByDateEnvoiDesc(match.getId(), PageRequest.of(0, 1))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        long nonLus = messageRepository.countByMatchIdAndExpediteurIdNotAndStatutLectureNot(
+                match.getId(), userId, MessageStatus.LU);
+
         return MatchResponse.builder()
                 .id(match.getId())
                 .autreUtilisateurId(autreUtilisateurId)
@@ -94,6 +109,26 @@ public class MatchServiceImpl implements MatchService {
                 .autreUtilisateurPhoto(apercu != null ? apercu.photoUrl() : null)
                 .dateMatch(match.getDateMatch())
                 .statut(match.getStatut())
+                .dernierMessage(apercuDernierMessage(dernier))
+                .dernierMessageDate(dernier != null ? dernier.getDateEnvoi() : null)
+                .nonLus(nonLus)
                 .build();
+    }
+
+    private String apercuDernierMessage(Message message) {
+        if (message == null) {
+            return null;
+        }
+        if (message.getMediaStorageKey() != null) {
+            return "Pièce jointe";
+        }
+        String contenu = message.getContenu();
+        if (contenu == null || contenu.isBlank()) {
+            return null;
+        }
+        String propre = contenu.trim().replaceAll("\\s+", " ");
+        return propre.length() <= APERCU_MAX_LENGTH
+                ? propre
+                : propre.substring(0, APERCU_MAX_LENGTH - 1) + "…";
     }
 }

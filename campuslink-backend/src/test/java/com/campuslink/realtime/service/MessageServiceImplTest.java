@@ -10,6 +10,7 @@ import com.campuslink.realtime.integration.UserDirectoryPort;
 import com.campuslink.realtime.service.impl.MessageServiceImpl;
 import com.campuslink.config.ChatMediaProperties;
 import com.campuslink.realtime.service.ChatMediaStorage;
+import com.campuslink.service.NotificationEmailService;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.core.io.ByteArrayResource;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,10 @@ class MessageServiceImplTest {
     private ChatMediaProperties chatMediaProperties;
     @Mock
     private UserDirectoryPort userDirectoryPort;
+    @Mock
+    private NotificationEmailService notificationEmailService;
+    @Mock
+    private BlockService blockService;
 
     @InjectMocks
     private MessageServiceImpl messageService;
@@ -171,6 +176,32 @@ class MessageServiceImplTest {
         doThrow(new ForbiddenException("non participant")).when(matchService).verifierParticipant(match, 99L);
 
         assertThrows(ForbiddenException.class, () -> messageService.envoyer(99L, 10L, "Salut"));
+    }
+
+    @Test
+    void envoyer_refuseQuandUnBlocageExiste() {
+        Match match = Match.builder().id(10L).utilisateur1Id(1L).utilisateur2Id(2L).statut(MatchStatus.ACTIF).build();
+        when(matchService.getMatchOuException(10L)).thenReturn(match);
+        doThrow(new ForbiddenException("bloqué")).when(blockService).verifierInteractionAutorisee(1L, 2L);
+
+        assertThrows(ForbiddenException.class, () -> messageService.envoyer(1L, 10L, "Salut"));
+
+        verify(messageRepository, never()).save(any());
+        verifyNoInteractions(notificationEmailService, messagingTemplate);
+    }
+
+    @Test
+    void envoyerMedia_refuseQuandUnBlocageExiste() {
+        Match match = Match.builder().id(10L).utilisateur1Id(1L).utilisateur2Id(2L).statut(MatchStatus.ACTIF).build();
+        when(matchService.getMatchOuException(10L)).thenReturn(match);
+        doThrow(new ForbiddenException("bloqué")).when(blockService).verifierInteractionAutorisee(1L, 2L);
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "photo.jpg", "image/jpeg", new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x00});
+
+        assertThrows(ForbiddenException.class, () -> messageService.envoyerMedia(1L, 10L, file));
+
+        verifyNoInteractions(chatMediaStorage);
+        verify(messageRepository, never()).saveAndFlush(any());
     }
 
     @Test

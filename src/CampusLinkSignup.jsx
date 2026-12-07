@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { User, Mail, Phone, Lock, Eye, EyeOff, GraduationCap, RotateCw } from "lucide-react";
+import { User, Mail, Phone, Lock, Eye, EyeOff, RotateCw, ArrowRight } from "lucide-react";
+import AuthShell from "./components/ui/AuthShell";
 import { resendEmailVerification, signup, verifyEmailAndLogin } from "./services/authService";
 
 /**
@@ -30,7 +31,7 @@ function InputField({
           placeholder={placeholder}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className={`w-full pl-10 pr-10 py-3 text-sm rounded-lg border placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:border-transparent ${
+          className={`w-full rounded-2xl border bg-white py-3 pl-10 pr-10 text-sm text-slate-800 placeholder:text-slate-400 transition focus:border-transparent focus:outline-none focus:ring-2 ${
             error ? "border-rose-400 focus:ring-rose-300" : "border-slate-200 focus:ring-brand-400"
           }`}
         />
@@ -148,16 +149,10 @@ export default function CampusLinkSignup() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 font-sans">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-sm p-8">
-        <div className="flex items-center gap-2 justify-center mb-6">
-          <GraduationCap className="w-6 h-6 text-brand-600" />
-        </div>
-
-        <h1 className="text-2xl font-extrabold text-center mb-1">Créer un compte</h1>
-        <p className="text-sm text-slate-400 text-center mb-8">
-          Rejoignez la communauté CampusLink
-        </p>
+    <AuthShell
+      title="Créer un compte"
+      subtitle="Rejoignez la communauté CampusLink en quelques minutes."
+    >
 
         {verificationPending ? (
           <form className="space-y-4" onSubmit={handleVerifyEmail}>
@@ -179,7 +174,7 @@ export default function CampusLinkSignup() {
             <button
               type="submit"
               disabled={verificationSubmitting || !verificationCode.trim()}
-              className="w-full bg-gradient-to-r from-brand-600 to-accent-500 text-white text-sm font-semibold p-3 rounded-lg disabled:opacity-60"
+              className="cl-btn-primary w-full py-3"
             >
               {verificationSubmitting ? "Vérification..." : "Vérifier et continuer"}
             </button>
@@ -261,10 +256,10 @@ export default function CampusLinkSignup() {
                   type="button"
                   key={option.value}
                   onClick={() => setGender(option.value)}
-                  className={`text-sm font-medium py-2.5 rounded-lg border transition-colors ${
+                  className={`rounded-xl border py-2.5 text-sm font-medium transition ${
                     gender === option.value
-                      ? "bg-brand-600 text-white border-brand-600"
-                      : "bg-white text-slate-600 border-slate-200 hover:border-brand-300"
+                      ? "border-brand-600 bg-brand-600 text-white"
+                      : "border-slate-200 bg-white text-slate-600 hover:border-brand-300"
                   }`}
                 >
                   {option.label}
@@ -297,20 +292,20 @@ export default function CampusLinkSignup() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full bg-gradient-to-r from-brand-600 to-accent-500 hover:from-brand-700 hover:to-accent-600 transition-colors text-white text-sm font-semibold py-3 rounded-lg disabled:opacity-60"
+            className="cl-btn-primary w-full py-3"
           >
             {submitting ? "Création..." : "Créer mon compte"}
+            {!submitting && <ArrowRight className="h-4 w-4" />}
           </button>
         </form>
         )}
 
-        <p className="text-sm text-slate-500 text-center mt-6">
+        <p className="mt-8 text-center text-sm text-slate-500">
           Déjà un compte ?{" "}
-          <Link to="/connexion" className="text-brand-600 font-semibold hover:underline">
+          <Link to="/connexion" className="font-semibold text-brand-700 hover:underline">
             Se connecter
           </Link>
         </p>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

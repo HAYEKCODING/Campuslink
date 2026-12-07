@@ -42,8 +42,11 @@ public interface ProfileService {
     /**
      * Retourne un profil par son identifiant, pour consultation publique.
      *
-     * @throws com.campuslink.exception.ResourceNotFoundException si le profil n'existe pas
+     * @param viewerId utilisateur authentifié qui consulte ({@code null} si
+     *                 anonyme) ; un blocage entre les deux membres masque le profil
+     * @throws com.campuslink.exception.ResourceNotFoundException si le profil n'existe pas,
+     *         n'est pas visible, ou est bloqué vis-à-vis du visiteur
      */
-    ProfileResponse getPublicProfile(UUID profileId);
+    ProfileResponse getPublicProfile(UUID profileId, UUID viewerId);
 
 }

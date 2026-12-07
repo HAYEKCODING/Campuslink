@@ -68,8 +68,8 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 font-sans">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-sm p-8">
+    <div className="flex min-h-screen items-center justify-center bg-white bg-grid p-6 font-sans">
+      <div className="w-full max-w-md rounded-3xl border border-slate-200/70 bg-white p-8 shadow-soft">
         <div className="flex items-center justify-center mb-6">
           <GraduationCap className="w-6 h-6 text-brand-600" />
         </div>
@@ -86,7 +86,7 @@ export default function ResetPasswordPage() {
             </p>
             <Link
               to="/connexion"
-              className="inline-block w-full bg-gradient-to-r from-brand-600 to-accent-500 hover:from-brand-700 hover:to-accent-600 transition-colors text-white text-sm font-semibold py-3 rounded-lg"
+              className="cl-btn-primary w-full py-3"
             >
               Retour à la connexion
             </Link>
@@ -99,7 +99,7 @@ export default function ResetPasswordPage() {
             <button
               type="button"
               onClick={() => navigate("/connexion")}
-              className="w-full bg-gradient-to-r from-brand-600 to-accent-500 hover:from-brand-700 hover:to-accent-600 transition-colors text-white text-sm font-semibold py-3 rounded-lg"
+              className="cl-btn-primary w-full py-3"
             >
               Se connecter
             </button>
@@ -114,7 +114,7 @@ export default function ResetPasswordPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full bg-gradient-to-r from-brand-600 to-accent-500 hover:from-brand-700 hover:to-accent-600 transition-colors text-white text-sm font-semibold py-3 rounded-lg disabled:opacity-60"
+              className="cl-btn-primary w-full py-3"
             >
               {submitting ? "Enregistrement..." : "Réinitialiser le mot de passe"}
             </button>

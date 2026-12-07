@@ -162,8 +162,8 @@ export default function OnboardingStep1() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 font-sans">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-sm p-8">
+    <div className="flex min-h-screen items-center justify-center bg-white bg-grid p-6 font-sans">
+      <div className="w-full max-w-lg rounded-3xl border border-slate-200/70 bg-white p-8 shadow-soft">
         <h1 className="text-xl font-extrabold mb-1">Complétez votre profil</h1>
         <div className="flex items-center justify-between mb-6">
           <p className="text-sm text-slate-400">Étape 1 sur 3</p>
@@ -261,7 +261,7 @@ export default function OnboardingStep1() {
           <button
             type="submit"
             disabled={submitting || profileLoading || Boolean(profileError)}
-            className="w-full bg-gradient-to-r from-brand-600 to-accent-500 hover:from-brand-700 hover:to-accent-600 transition-colors text-white text-sm font-semibold py-3 rounded-lg mt-2 disabled:opacity-60"
+            className="cl-btn-primary mt-2 w-full py-3"
           >
             {submitting ? "Enregistrement..." : "Suivant"}
           </button>

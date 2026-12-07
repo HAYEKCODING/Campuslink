@@ -104,28 +104,31 @@ class ProfileSpecificationIntegrationTest {
     }
 
     @Test
-    void shouldExcludeCurrentUserProfile_whenExcludedUserIdProvided() {
+    void shouldExcludeListedUsers_whenExcludedUserIdsProvided() {
         Profile awa = persistProfile("Awa", 20, "UFHB", "Bouake");
-        persistProfile("Moussa", 22, "UFHB", "Bouake");
+        Profile moussa = persistProfile("Moussa", 22, "UFHB", "Bouake");
+        persistProfile("Fatou", 24, "UFHB", "Bouake");
         entityManager.flush();
 
         ProfileSearchCriteria criteria = ProfileSearchCriteria.builder()
-                .excludedUserId(awa.getUser().getId())
+                .excludedUserIds(Set.of(awa.getUser().getId(), moussa.getUser().getId()))
                 .build();
         List<Profile> results = profileRepository.findAll(ProfileSpecification.withCriteria(criteria));
 
-        // Le profil de l'utilisateur courant ne figure pas dans les résultats
-        // (feed de découverte / recherche : on ne se voit pas soi-même).
-        assertThat(results).extracting(Profile::getFirstName).containsExactly("Moussa");
+        // L'utilisateur courant (Awa) et un membre bloqué (Moussa) disparaissent
+        // de la découverte et de la recherche.
+        assertThat(results).extracting(Profile::getFirstName).containsExactly("Fatou");
     }
 
     @Test
-    void shouldIncludeAllProfiles_whenExcludedUserIdIsNull() {
+    void shouldIncludeAllProfiles_whenExcludedUserIdsIsEmpty() {
         persistProfile("Awa", 20, "UFHB", "Bouake");
         persistProfile("Moussa", 22, "UFHB", "Bouake");
         entityManager.flush();
 
-        ProfileSearchCriteria criteria = ProfileSearchCriteria.builder().excludedUserId(null).build();
+        ProfileSearchCriteria criteria = ProfileSearchCriteria.builder()
+                .excludedUserIds(Set.of())
+                .build();
         List<Profile> results = profileRepository.findAll(ProfileSpecification.withCriteria(criteria));
 
         assertThat(results).hasSize(2);

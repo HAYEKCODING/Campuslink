@@ -38,13 +38,10 @@ public class ProfileSearchCriteria {
     private Set<String> interests;
 
     /**
-     * Identifiant de l'utilisateur à exclure des résultats (son propre profil).
-     * Renseigné depuis {@code GET /profiles/search} quand l'appelant est
-     * authentifié : on ne voit pas soi-même dans le feed de découverte ni dans
-     * la recherche — liker son propre profil est de toute façon rejeté par le
-     * module temps réel ({@code LikeServiceImpl}). {@code null} = aucun filtre
-     * (appel anonyme).
+     * Utilisateurs à retirer des résultats : l'utilisateur courant (on ne se
+     * voit pas soi-même dans la découverte) et les membres bloqués, dans un sens
+     * ou dans l'autre. {@code null} ou vide = aucun filtre (appel anonyme).
      */
-    private UUID excludedUserId;
+    private Set<UUID> excludedUserIds;
 
 }

@@ -9,10 +9,12 @@ import com.campuslink.exception.DuplicateResourceException;
 import com.campuslink.exception.ResourceNotFoundException;
 import com.campuslink.realtime.repository.LikeRepository;
 import com.campuslink.repository.UserRepository;
+import com.campuslink.realtime.service.BlockService;
 import com.campuslink.realtime.service.LikeService;
 import com.campuslink.realtime.service.MatchService;
 import com.campuslink.realtime.service.NotificationService;
 import com.campuslink.realtime.integration.UserDirectoryPort;
+import com.campuslink.service.NotificationEmailService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +38,8 @@ public class LikeServiceImpl implements LikeService {
     private final NotificationService notificationService;
     private final UserRepository userRepository;
     private final UserDirectoryPort userDirectoryPort;
+    private final NotificationEmailService notificationEmailService;
+    private final BlockService blockService;
 
     @Override
     @Transactional
@@ -48,6 +52,9 @@ public class LikeServiceImpl implements LikeService {
         if (!userRepository.existsByLegacyId(cibleId)) {
             throw new ResourceNotFoundException("Profil", "cibleId", cibleId);
         }
+        // Un blocage, dans un sens ou dans l'autre, interdit tout nouvel
+        // abonnement : il ne doit pas rouvrir une conversation fermée.
+        blockService.verifierInteractionAutorisee(emetteurId, cibleId);
         if (likeRepository.existsByEmetteurIdAndCibleId(emetteurId, cibleId)) {
             throw new DuplicateResourceException("Vous êtes déjà abonné à ce profil.");
         }
@@ -59,12 +66,18 @@ public class LikeServiceImpl implements LikeService {
         like = likeRepository.save(like);
 
         // Notifier la cible qu'elle a recu un like
-        String nomEmetteur = userDirectoryPort.trouverApercu(emetteurId)
-                .map(UserDirectoryPort.ApercuUtilisateur::nom)
-                .filter(nom -> nom != null && !nom.isBlank())
-                .orElse("Un membre");
+        UserDirectoryPort.ApercuUtilisateur apercuEmetteur =
+                userDirectoryPort.trouverApercu(emetteurId).orElse(null);
+        String nomEmetteur = apercuEmetteur != null
+                && apercuEmetteur.nom() != null
+                && !apercuEmetteur.nom().isBlank()
+                ? apercuEmetteur.nom()
+                : "Un membre";
         notificationService.creerEtEnvoyer(
                 cibleId, NotificationType.LIKE, nomEmetteur + " s'abonne à votre profil.", emetteurId);
+        // Relais email : uniquement si la cible est hors ligne (voir service).
+        notificationEmailService.envoyerAlerteAbonnement(
+                cibleId, nomEmetteur, apercuEmetteur != null ? apercuEmetteur.profilId() : null);
 
         boolean matchCree = false;
         if (likeRepository.existsByEmetteurIdAndCibleId(cibleId, emetteurId)) {

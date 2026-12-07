@@ -2,28 +2,31 @@ import React, { useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
+  Flag,
   GraduationCap,
   MapPin,
-  UserPlus,
-  UserCheck,
   MessageCircle,
   Pencil,
+  Sparkles,
+  UserCheck,
+  UserPlus,
 } from "lucide-react";
+import Layout from "./Layout";
 import { useAsyncData } from "./hooks/useAsyncData";
 import { getMyProfile, getProfileById, subscribeToProfile } from "./services/profileService";
 import { getMatches } from "./services/matchesService";
-import { LoadingState, ErrorState, EmptyState } from "./components/ui/AsyncStates";
+import { getBlockedUsers } from "./services/safetyService";
+import ReportBlockDialog from "./components/ReportBlockDialog";
+import { LoadingState, ErrorState } from "./components/ui/AsyncStates";
 
 /**
  * CampusLink — Profil détaillé
  *
- * Deux cas de figure :
- *  - /app/profil/moi  → le profil de l'utilisateur connecté (GET /profiles/me),
- *    affiché en lecture seule avec un raccourci vers l'onboarding ;
- *  - /app/profil/:id  → fiche publique d'un membre (GET /profiles/{id}/public).
+ *  - /app/profil/moi  → mon profil (GET /profiles/me)
+ *  - /app/profil/:id  → fiche publique (GET /profiles/{id}/public)
  *
  * La messagerie n'est ouverte qu'entre membres liés par un abonnement
- * réciproque : le bouton "Message" n'est donc actif que si ce contact existe
+ * réciproque : le bouton « Message » n'est actif que si le contact existe
  * (GET /matches), sinon il invite à s'abonner d'abord.
  */
 
@@ -38,7 +41,10 @@ export default function ProfileDetail() {
   const [subscribeError, setSubscribeError] = useState("");
   const [subscribed, setSubscribed] = useState(false);
   const [subscribing, setSubscribing] = useState(false);
+  const [safetyOpen, setSafetyOpen] = useState(false);
+  const [safetyNotice, setSafetyNotice] = useState("");
   const returnTo = location.state?.from;
+
   const goBack = () => {
     if (typeof returnTo === "string" && returnTo.startsWith("/") && !returnTo.startsWith("//")) {
       navigate(returnTo);
@@ -54,6 +60,10 @@ export default function ProfileDetail() {
     [id, isSelf]
   );
   const { data: matches } = useAsyncData(() => (isSelf ? Promise.resolve([]) : getMatches()), [isSelf]);
+  const { data: blockedUsers, reload: reloadBlocked } = useAsyncData(
+    () => (isSelf ? Promise.resolve([]) : getBlockedUsers().catch(() => [])),
+    [isSelf]
+  );
 
   const contact = !isSelf && matches && profile
     ? matches.find((m) => m.autreUtilisateurProfilId === profile.id)
@@ -75,142 +85,212 @@ export default function ProfileDetail() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 font-sans">
-        <LoadingState label="Chargement du profil..." />
-      </div>
+      <Layout active="Profil" showSearch={false}>
+        <div className="flex min-h-[50vh] items-center justify-center">
+          <LoadingState label="Chargement du profil..." />
+        </div>
+      </Layout>
     );
   }
 
   if (error || !profile) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 font-sans">
-        <ErrorState label="Impossible de charger ce profil." onRetry={reload} />
-      </div>
+      <Layout active="Profil" showSearch={false}>
+        <div className="flex min-h-[50vh] items-center justify-center">
+          <ErrorState label="Impossible de charger ce profil." onRetry={reload} />
+        </div>
+      </Layout>
     );
   }
 
   const { name, university, faculty, city, about, interests = [], photo } = profile;
-  const initial = (name || "?").charAt(0);
+  const initial = (name || "?").charAt(0).toUpperCase();
+  const isBlocked = (blockedUsers || []).some(
+    (block) => String(block.cibleId) === String(profile.legacyId)
+  );
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 font-sans">
-      <div className="w-full max-w-sm bg-white rounded-2xl shadow-sm overflow-hidden">
-        <div className="relative bg-slate-100">
-          {photo ? (
-            <img src={photo} alt={`Photo de profil de ${name || "ce membre"}`} className="w-full h-72 object-cover" />
-          ) : (
-            <div className="w-full h-72 flex items-center justify-center text-6xl font-extrabold text-slate-300">
-              {initial}
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={goBack}
-            aria-label="Retour"
-            className="absolute top-4 left-4 w-9 h-9 rounded-full bg-white/90 backdrop-blur flex items-center justify-center hover:bg-white transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4 text-slate-700" />
-          </button>
+    <Layout active="Profil" showSearch={false}>
+    <div className="mx-auto w-full max-w-4xl">
+      <button
+        type="button"
+        onClick={goBack}
+        className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 transition hover:text-brand-700"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        Retour
+      </button>
+
+      <div className="overflow-hidden rounded-4xl border border-slate-200/70 bg-white shadow-soft">
+        {/* Bandeau */}
+        <div className="relative h-36 bg-ink-900 md:h-44">
+          <div className="absolute inset-0 bg-mesh" aria-hidden="true" />
+          <div className="absolute inset-0 bg-grid opacity-[0.08]" aria-hidden="true" />
         </div>
 
-        <div className="p-6">
-          <div className="mb-2">
-            <h1 className="text-xl font-extrabold text-slate-900">
-              {name}
-            </h1>
-            {isSelf && <p className="text-xs text-slate-400 mt-0.5">Votre profil</p>}
-          </div>
-
-          {(university || faculty) && (
-            <div className="flex items-center gap-2 text-sm text-slate-500 mb-1.5">
-              <GraduationCap className="w-4 h-4 text-slate-400 flex-shrink-0" />
-              <span>
-                {university}
-                {university && faculty ? " — " : ""}
-                {faculty}
-              </span>
-            </div>
-          )}
-
-          {city && (
-            <div className="flex items-center gap-2 text-sm text-slate-500 mb-3">
-              <MapPin className="w-4 h-4 text-slate-400 flex-shrink-0" />
-              <span>{city}</span>
-            </div>
-          )}
-
-          {about && (
-            <div className="mb-5">
-              <h2 className="text-sm font-bold text-slate-900 mb-1.5">À propos de moi</h2>
-              <p className="text-sm text-slate-500 leading-relaxed">{about}</p>
-            </div>
-          )}
-
-          {interests.length > 0 && (
-            <div className="mb-5">
-              <h2 className="text-sm font-bold text-slate-900 mb-2">Centres d'intérêt</h2>
-              <div className="flex flex-wrap gap-1.5">
-                {interests.map((interest) => (
-                  <span
-                    key={interest}
-                    className="text-[11px] font-medium text-brand-600 bg-brand-50 px-2.5 py-1 rounded-full"
-                  >
-                    {interest}
+        <div className="px-6 pb-8 md:px-10">
+          <div className="relative z-10 -mt-14 flex flex-col gap-5 md:-mt-16 md:flex-row md:items-end md:justify-between">
+            <div className="flex items-end gap-4">
+              <div className="h-28 w-28 flex-shrink-0 overflow-hidden rounded-3xl border-4 border-white bg-gradient-to-br from-brand-100 to-accent-100 shadow-lift md:h-32 md:w-32">
+                {photo ? (
+                  <img src={photo} alt={`Photo de profil de ${name || "ce membre"}`} className="h-full w-full object-cover" />
+                ) : (
+                  <span className="flex h-full w-full items-center justify-center text-4xl font-extrabold text-brand-500">
+                    {initial}
                   </span>
-                ))}
+                )}
               </div>
             </div>
-          )}
 
-          {interests.length === 0 && !about && (
-            <div className="mb-5">
-              <EmptyState label="Ce profil n'a pas encore renseigné de détails." />
-            </div>
-          )}
-
-          {isSelf ? (
-            <button
-              onClick={() => navigate("/onboarding/1")}
-              className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-brand-600 to-accent-500 hover:from-brand-700 hover:to-accent-600 transition-colors text-white text-sm font-semibold py-3 rounded-lg"
-            >
-              <Pencil className="w-4 h-4" />
-              Compléter mon profil
-            </button>
-          ) : (
-            <>
-              <div className="flex gap-3">
+            {!isSelf && (
+              <div className="flex flex-wrap gap-2">
                 <button
                   onClick={handleSubscribe}
                   disabled={subscribed || subscribing}
                   aria-pressed={subscribed}
-                  className="flex-1 flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 transition-colors text-white text-sm font-semibold py-3 rounded-lg disabled:opacity-70 disabled:cursor-default"
+                  className={subscribed ? "cl-btn bg-emerald-50 px-5 py-2.5 text-emerald-700" : "cl-btn-primary"}
                 >
-                  {subscribed ? <UserCheck className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}
+                  {subscribed ? <UserCheck className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
                   {subscribed ? "Abonné" : subscribing ? "Abonnement..." : "S'abonner"}
                 </button>
                 <button
                   onClick={() => contact && navigate(`/app/messages/${contact.id}`, {
                     state: { from: `${location.pathname}${location.search}${location.hash}` },
                   })}
-                  disabled={!contact}
-                  title={contact ? undefined : "Abonnez-vous pour ouvrir la discussion"}
-                  className="flex-1 flex items-center justify-center gap-2 border border-brand-600 text-brand-600 hover:bg-brand-50 transition-colors text-sm font-semibold py-3 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed"
+                  disabled={!contact || isBlocked}
+                  title={
+                    isBlocked
+                      ? "Débloquez ce membre pour lui écrire"
+                      : contact
+                        ? undefined
+                        : "Abonnez-vous pour ouvrir la discussion"
+                  }
+                  className="cl-btn-ghost"
                 >
-                  <MessageCircle className="w-4 h-4" />
+                  <MessageCircle className="h-4 w-4" />
                   Message
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setSafetyOpen(true)}
+                  disabled={!profile.legacyId}
+                  className="cl-btn-ghost hover:bg-rose-50 hover:text-rose-700"
+                >
+                  <Flag className="h-4 w-4" />
+                  Signaler / bloquer
+                </button>
               </div>
-              {subscribeNotice && <p role="status" className="text-sm text-emerald-600 text-center mt-3">{subscribeNotice}</p>}
-              {subscribeError && <p role="alert" className="text-sm text-rose-500 text-center mt-3">{subscribeError}</p>}
-              {!contact && (
-                <p className="text-xs text-slate-400 text-center mt-2">
-                  Vous pouvez discuter uniquement après un abonnement réciproque.
+            )}
+          </div>
+
+          <div className="mt-5">
+            <h1 className="text-2xl font-extrabold tracking-tight text-ink-900 md:text-3xl">
+              {name || "Membre CampusLink"}
+            </h1>
+            {isSelf && (
+              <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-700">
+                <Sparkles className="h-3 w-3" />
+                Votre profil
+              </span>
+            )}
+
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-500">
+              {(university || faculty) && (
+                <span className="inline-flex items-center gap-2">
+                  <GraduationCap className="h-4 w-4 text-slate-400" />
+                  {university}
+                  {university && faculty ? " — " : ""}
+                  {faculty}
+                </span>
+              )}
+              {city && (
+                <span className="inline-flex items-center gap-2">
+                  <MapPin className="h-4 w-4 text-slate-400" />
+                  {city}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-8 grid gap-8 md:grid-cols-[1.6fr_1fr]">
+            <section>
+              <h2 className="text-sm font-bold text-ink-900">À propos</h2>
+              {about ? (
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">{about}</p>
+              ) : (
+                <p className="mt-2 text-sm text-slate-400">
+                  {isSelf
+                    ? "Ajoutez une courte bio pour que les autres étudiants sachent ce que vous étudiez."
+                    : "Ce membre n'a pas encore écrit de présentation."}
                 </p>
               )}
-            </>
+            </section>
+
+            <section>
+              <h2 className="text-sm font-bold text-ink-900">Centres d'intérêt</h2>
+              {interests.length > 0 ? (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {interests.map((interest) => (
+                    <span key={interest} className="cl-chip">
+                      {interest}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-2 text-sm text-slate-400">Aucun centre d'intérêt renseigné.</p>
+              )}
+            </section>
+          </div>
+
+          {isSelf && (
+            <div className="mt-8 flex flex-wrap gap-3">
+              <button onClick={() => navigate("/onboarding/1")} className="cl-btn-primary">
+                <Pencil className="h-4 w-4" />
+                Compléter mon profil
+              </button>
+              <button onClick={() => navigate("/app/parametres?section=profile")} className="cl-btn-ghost">
+                Modifier mes informations
+              </button>
+            </div>
+          )}
+
+          {!isSelf && (
+            <div className="mt-6 space-y-2">
+              {safetyNotice && <p role="status" className="text-sm text-slate-600">{safetyNotice}</p>}
+              {isBlocked && (
+                <p className="rounded-2xl bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                  Vous avez bloqué ce membre. Il ne peut plus vous contacter ni s'abonner à votre profil.
+                </p>
+              )}
+              {subscribeNotice && <p role="status" className="text-sm text-emerald-600">{subscribeNotice}</p>}
+              {subscribeError && <p role="alert" className="text-sm text-rose-500">{subscribeError}</p>}
+              {!contact && (
+                <p className="rounded-2xl bg-slate-50 px-4 py-3 text-xs text-slate-500">
+                  La messagerie s'ouvre uniquement après un abonnement réciproque : si ce membre
+                  s'abonne aussi à votre profil, la conversation démarre automatiquement.
+                </p>
+              )}
+            </div>
           )}
         </div>
       </div>
     </div>
+
+    <ReportBlockDialog
+      open={safetyOpen}
+      target={{ legacyId: profile.legacyId, name, matchId: contact?.id }}
+      blocked={isBlocked}
+      onClose={() => setSafetyOpen(false)}
+      onReported={() => setSafetyNotice("Votre signalement a été transmis à la modération.")}
+      onBlocked={() => {
+        setSafetyNotice(`${name || "Ce membre"} est bloqué : il ne peut plus vous contacter.`);
+        reloadBlocked();
+      }}
+      onUnblocked={() => {
+        setSafetyNotice(`${name || "Ce membre"} est débloqué.`);
+        reloadBlocked();
+      }}
+    />
+    </Layout>
   );
 }

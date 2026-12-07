@@ -32,4 +32,15 @@ public class MatchResponse {
 
     private Instant dateMatch;
     private MatchStatus statut;
+
+    /**
+     * Aperçu du dernier message échangé (texte tronqué, ou mention de pièce
+     * jointe) — {@code null} si la conversation n'a pas encore commencé.
+     */
+    private String dernierMessage;
+
+    private Instant dernierMessageDate;
+
+    /** Nombre de messages reçus que l'utilisateur connecté n'a pas encore lus. */
+    private long nonLus;
 }

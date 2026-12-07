@@ -5,8 +5,12 @@ import com.campuslink.enums.AccountStatus;
 import com.campuslink.enums.RoleName;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -31,6 +35,16 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
     boolean existsByLegacyId(Long legacyId);
 
     boolean existsByEmail(String email);
+
+    /**
+     * Convertit des identifiants {@code legacyId} (module temps réel) en UUID
+     * applicatifs — utilisé pour filtrer les profils des membres bloqués.
+     */
+    @Query("select u.id from User u where u.legacyId in :legacyIds")
+    List<UUID> findIdsByLegacyIdIn(@Param("legacyIds") Collection<Long> legacyIds);
+
+    /** Comptes portant un rôle donné (ex. administrateurs à alerter d'un signalement). */
+    List<User> findAllByRoles_Name(RoleName roleName);
 
     long countByStatus(AccountStatus status);
 

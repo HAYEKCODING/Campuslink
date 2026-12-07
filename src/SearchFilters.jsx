@@ -145,8 +145,8 @@ export default function SearchFilters() {
 
   return (
     <Layout active="Recherche" showSearch={false}>
-      <div className="max-w-4xl mx-auto grid md:grid-cols-[280px_1fr] gap-6">
-        <div className="bg-white rounded-2xl shadow-sm p-6 h-fit">
+      <div className="max-w-5xl mx-auto grid gap-5 md:grid-cols-[290px_1fr]">
+        <div className="h-fit rounded-3xl border border-slate-200/70 bg-white p-6 shadow-soft">
           <div className="flex items-center justify-between mb-5">
             <h1 className="text-lg font-extrabold">Recherche</h1>
             <SlidersHorizontal className="w-4 h-4 text-slate-400" />
@@ -210,15 +210,15 @@ export default function SearchFilters() {
             <button
               onClick={handleSearch}
               disabled={searching}
-              className="w-full bg-gradient-to-r from-brand-600 to-accent-500 hover:from-brand-700 hover:to-accent-600 transition-colors text-white text-sm font-semibold py-3 rounded-lg disabled:opacity-60"
+              className="cl-btn-primary w-full py-3"
             >
               {searching ? "Recherche..." : "Rechercher"}
             </button>
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm p-6">
-          <p className="text-sm font-bold text-slate-500 mb-2">Résultats</p>
+        <div className="rounded-3xl border border-slate-200/70 bg-white p-6 shadow-soft">
+          <p className="mb-3 text-sm font-bold text-slate-700">Résultats</p>
 
           {searching && <LoadingState label="Recherche en cours..." />}
           {!searching && searchError && (

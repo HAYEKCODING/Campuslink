@@ -47,8 +47,11 @@ export default function MyMatches() {
 
   return (
     <Layout active="Mes contacts">
-      <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm p-6">
-        <h1 className="text-lg font-extrabold mb-6">Mes contacts</h1>
+      <div className="mx-auto max-w-2xl rounded-3xl border border-slate-200/70 bg-white p-6 shadow-soft">
+        <h1 className="mb-1 text-lg font-extrabold text-ink-900">Mes contacts</h1>
+        <p className="mb-6 text-sm text-slate-500">
+          Les étudiants avec qui l'abonnement est réciproque : la messagerie est ouverte.
+        </p>
 
         {loading && <LoadingState label="Chargement de vos contacts..." />}
         {!loading && error && (

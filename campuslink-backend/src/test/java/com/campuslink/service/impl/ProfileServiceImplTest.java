@@ -8,6 +8,7 @@ import com.campuslink.enums.Gender;
 import com.campuslink.exception.BadRequestException;
 import com.campuslink.exception.DuplicateResourceException;
 import com.campuslink.exception.ResourceNotFoundException;
+import com.campuslink.integration.UserBlockQueryPort;
 import com.campuslink.mapper.ProfileMapper;
 import com.campuslink.repository.ProfileRepository;
 import com.campuslink.repository.UserRepository;
@@ -45,12 +46,15 @@ class ProfileServiceImplTest {
     private UserRepository userRepository;
     @Mock
     private ProfileMapper profileMapper;
+    @Mock
+    private UserBlockQueryPort userBlockQueryPort;
 
     private ProfileServiceImpl profileService;
 
     @BeforeEach
     void setUp() {
-        profileService = new ProfileServiceImpl(profileRepository, userRepository, profileMapper);
+        profileService = new ProfileServiceImpl(
+                profileRepository, userRepository, profileMapper, userBlockQueryPort);
     }
 
     // ===================== createProfile =====================
@@ -251,7 +255,7 @@ class ProfileServiceImplTest {
             when(profileMapper.toPublicProfileResponse(profile))
                     .thenReturn(ProfileResponse.builder().firstName("Moussa").build());
 
-            ProfileResponse response = profileService.getPublicProfile(profileId);
+            ProfileResponse response = profileService.getPublicProfile(profileId, null);
 
             assertThat(response.getFirstName()).isEqualTo("Moussa");
         }
@@ -266,9 +270,54 @@ class ProfileServiceImplTest {
                     .build();
             when(profileRepository.findById(profileId)).thenReturn(Optional.of(profile));
 
-            assertThatThrownBy(() -> profileService.getPublicProfile(profileId))
+            assertThatThrownBy(() -> profileService.getPublicProfile(profileId, null))
                     .isInstanceOf(ResourceNotFoundException.class);
             verify(profileMapper, never()).toPublicProfileResponse(any());
+        }
+
+        @Test
+        void getPublicProfile_shouldHideProfile_whenViewerIsBlocked() {
+            UUID profileId = UUID.randomUUID();
+            UUID proprietaireId = UUID.randomUUID();
+            UUID visiteurId = UUID.randomUUID();
+            User proprietaire = User.builder().email("moussa@campuslink.io").password("hashed").build();
+            proprietaire.setId(proprietaireId);
+            Profile profile = Profile.builder()
+                    .firstName("Moussa")
+                    .lastName("Traoré")
+                    .user(proprietaire)
+                    .build();
+
+            when(profileRepository.findById(profileId)).thenReturn(Optional.of(profile));
+            when(userBlockQueryPort.utilisateursBloquesAvec(visiteurId))
+                    .thenReturn(Set.of(proprietaireId));
+
+            assertThatThrownBy(() -> profileService.getPublicProfile(profileId, visiteurId))
+                    .isInstanceOf(ResourceNotFoundException.class);
+            verify(profileMapper, never()).toPublicProfileResponse(any());
+        }
+
+        @Test
+        void getPublicProfile_shouldReturnProfile_whenNoBlockExists() {
+            UUID profileId = UUID.randomUUID();
+            UUID proprietaireId = UUID.randomUUID();
+            UUID visiteurId = UUID.randomUUID();
+            User proprietaire = User.builder().email("moussa@campuslink.io").password("hashed").build();
+            proprietaire.setId(proprietaireId);
+            Profile profile = Profile.builder()
+                    .firstName("Moussa")
+                    .lastName("Traoré")
+                    .user(proprietaire)
+                    .build();
+
+            when(profileRepository.findById(profileId)).thenReturn(Optional.of(profile));
+            when(userBlockQueryPort.utilisateursBloquesAvec(visiteurId)).thenReturn(Set.of());
+            when(profileMapper.toPublicProfileResponse(profile))
+                    .thenReturn(ProfileResponse.builder().firstName("Moussa").build());
+
+            ProfileResponse response = profileService.getPublicProfile(profileId, visiteurId);
+
+            assertThat(response.getFirstName()).isEqualTo("Moussa");
         }
 
         @Test
@@ -276,7 +325,7 @@ class ProfileServiceImplTest {
             UUID profileId = UUID.randomUUID();
             when(profileRepository.findById(profileId)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> profileService.getPublicProfile(profileId))
+            assertThatThrownBy(() -> profileService.getPublicProfile(profileId, null))
                     .isInstanceOf(ResourceNotFoundException.class);
         }
     }

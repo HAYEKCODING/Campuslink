@@ -4,6 +4,7 @@ import com.campuslink.dto.request.ProfileRequest;
 import com.campuslink.dto.response.ProfileResponse;
 import com.campuslink.entity.User;
 import com.campuslink.exception.DuplicateResourceException;
+import com.campuslink.integration.UserBlockQueryPort;
 import com.campuslink.exception.ResourceNotFoundException;
 import com.campuslink.security.JwtService;
 import com.campuslink.security.UserPrincipal;
@@ -35,8 +36,11 @@ import java.util.UUID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -71,6 +75,9 @@ class ProfileControllerTest {
 
     @MockBean
     private ProfileSearchService profileSearchService;
+
+    @MockBean
+    private UserBlockQueryPort userBlockQueryPort;
 
     /**
      * Fourni uniquement pour satisfaire la dépendance de {@code JwtAuthenticationFilter},
@@ -267,7 +274,7 @@ class ProfileControllerTest {
                 .interests(Set.of("Football"))
                 .build();
 
-        when(profileService.getPublicProfile(profileId)).thenReturn(response);
+        when(profileService.getPublicProfile(eq(profileId), isNull())).thenReturn(response);
 
         // Volontairement aucun .with(authenticated()) : la route est publique.
         mockMvc.perform(get("/profiles/{profileId}/public", profileId))
@@ -279,11 +286,34 @@ class ProfileControllerTest {
     @Test
     void getPublicProfile_shouldReturn404_whenProfileUnknown() throws Exception {
         UUID profileId = UUID.randomUUID();
-        when(profileService.getPublicProfile(profileId))
+        when(profileService.getPublicProfile(eq(profileId), nullable(UUID.class)))
                 .thenThrow(new ResourceNotFoundException("Profil", "id", profileId));
 
         mockMvc.perform(get("/profiles/{profileId}/public", profileId))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getPublicProfile_shouldReturn404_whenViewerIsBlocked() throws Exception {
+        UUID profileId = UUID.randomUUID();
+        when(profileService.getPublicProfile(eq(profileId), eq(USER_ID)))
+                .thenThrow(new ResourceNotFoundException("Profil", "id", profileId));
+
+        mockMvc.perform(get("/profiles/{profileId}/public", profileId).with(authenticated()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getPublicProfile_shouldPassAuthenticatedViewer_toService() throws Exception {
+        UUID profileId = UUID.randomUUID();
+        when(profileService.getPublicProfile(eq(profileId), eq(USER_ID)))
+                .thenReturn(ProfileResponse.builder().id(profileId).firstName("Moussa").build());
+
+        mockMvc.perform(get("/profiles/{profileId}/public", profileId).with(authenticated()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.firstName").value("Moussa"));
+
+        verify(profileService).getPublicProfile(profileId, USER_ID);
     }
 
     // ===================== GET /profiles/search =====================
@@ -346,27 +376,34 @@ class ProfileControllerTest {
     }
 
     @Test
-    void search_shouldExcludeCurrentUser_whenAuthenticated() throws Exception {
+    void search_shouldExcludeCurrentUserAndBlockedMembers_whenAuthenticated() throws Exception {
+        UUID bloque1 = UUID.randomUUID();
+        UUID bloque2 = UUID.randomUUID();
+        when(userBlockQueryPort.utilisateursBloquesAvec(USER_ID))
+                .thenReturn(Set.of(bloque1, bloque2));
+
         Page<ProfileResponse> emptyPage = new PageImpl<>(List.of());
         when(profileSearchService.search(any(), any())).thenReturn(emptyPage);
 
         mockMvc.perform(get("/profiles/search").with(authenticated()))
                 .andExpect(status().isOk());
 
-        verify(profileSearchService).search(
-                argThat(criteria -> USER_ID.equals(criteria.getExcludedUserId())), any());
+        verify(profileSearchService).search(argThat(criteria ->
+                criteria.getExcludedUserIds().containsAll(Set.of(USER_ID, bloque1, bloque2))),
+                any());
     }
 
     @Test
-    void search_shouldNotExcludeAnyone_whenAnonymous() throws Exception {
+    void search_shouldExcludeNobody_whenAnonymous() throws Exception {
         Page<ProfileResponse> emptyPage = new PageImpl<>(List.of());
         when(profileSearchService.search(any(), any())).thenReturn(emptyPage);
 
         mockMvc.perform(get("/profiles/search"))
                 .andExpect(status().isOk());
 
+        verifyNoInteractions(userBlockQueryPort);
         verify(profileSearchService).search(
-                argThat(criteria -> criteria.getExcludedUserId() == null), any());
+                argThat(criteria -> criteria.getExcludedUserIds().isEmpty()), any());
     }
 
     @Test

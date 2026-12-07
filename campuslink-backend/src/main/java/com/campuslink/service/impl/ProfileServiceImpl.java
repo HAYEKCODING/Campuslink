@@ -8,6 +8,7 @@ import com.campuslink.exception.DuplicateResourceException;
 import com.campuslink.exception.BadRequestException;
 import com.campuslink.exception.ResourceNotFoundException;
 import com.campuslink.enums.Gender;
+import com.campuslink.integration.UserBlockQueryPort;
 import com.campuslink.mapper.ProfileMapper;
 import com.campuslink.repository.ProfileRepository;
 import com.campuslink.repository.UserRepository;
@@ -31,6 +32,7 @@ public class ProfileServiceImpl implements ProfileService {
     private final ProfileRepository profileRepository;
     private final UserRepository userRepository;
     private final ProfileMapper profileMapper;
+    private final UserBlockQueryPort userBlockQueryPort;
 
     @Override
     @Transactional
@@ -117,13 +119,20 @@ public class ProfileServiceImpl implements ProfileService {
 
     @Override
     @Transactional(readOnly = true)
-    public ProfileResponse getPublicProfile(UUID profileId) {
+    public ProfileResponse getPublicProfile(UUID profileId, UUID viewerId) {
         Profile profile = profileRepository.findById(profileId)
                 .orElseThrow(() -> new ResourceNotFoundException("Profil", "id", profileId));
-        if (!profile.isProfileVisible()) {
+        // Un profil masqué ou bloqué (dans un sens ou dans l'autre) se comporte
+        // comme un profil inexistant : on ne révèle pas l'existence du blocage.
+        if (!profile.isProfileVisible() || estBloquePourLeVisiteur(profile, viewerId)) {
             throw new ResourceNotFoundException("Profil", "id", profileId);
         }
         return profileMapper.toPublicProfileResponse(profile);
+    }
+
+    private boolean estBloquePourLeVisiteur(Profile profile, UUID viewerId) {
+        return viewerId != null && profile.getUser() != null
+                && userBlockQueryPort.utilisateursBloquesAvec(viewerId).contains(profile.getUser().getId());
     }
 
     private User getUserOrThrow(UUID userId) {
