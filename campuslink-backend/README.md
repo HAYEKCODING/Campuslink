@@ -638,6 +638,12 @@ psql -U postgres -d campuslink_db -f database/schema.postgresql.sql
 > [`database/migration-user-blocks.postgresql.sql`](./database/migration-user-blocks.postgresql.sql)
 > sur la base PostgreSQL de production. `ddl-auto: validate` vérifie le schéma mais
 > ne crée pas les tables manquantes.
+>
+> Pour rendre les nouvelles sessions renouvelables jusqu'à leur révocation, exécuter
+> [`database/migration-persistent-refresh-tokens.postgresql.sql`](./database/migration-persistent-refresh-tokens.postgresql.sql)
+> sur PostgreSQL avant le déploiement. Pour une base MySQL locale existante, utiliser
+> [`database/migration-persistent-refresh-tokens.mysql.sql`](./database/migration-persistent-refresh-tokens.mysql.sql).
+> Les refresh tokens restent révocables à la déconnexion et au changement de mot de passe.
 
 ---
 
@@ -689,8 +695,8 @@ Voir le fichier [`.env.example`](./.env.example) pour la liste complète.
 | `DB_URL`              | URL JDBC — défaut MySQL (`jdbc:mysql://localhost:3306/campuslink_db`) ; PostgreSQL via Docker/Render |
 | `DB_DRIVER`            | Driver JDBC (défaut `com.mysql.cj.jdbc.Driver`) |
 | `JWT_SECRET`            | Clé secrète de signature des tokens |
-| `JWT_ACCESS_EXPIRATION`   | Durée de vie de l'access token (ms) |
-| `JWT_REFRESH_EXPIRATION`   | Durée de vie du refresh token (ms) |
+| `JWT_ACCESS_EXPIRATION`   | Durée de vie de l'access token (ms), 3 600 000 par défaut (1 heure) |
+| `JWT_REFRESH_EXPIRATION`   | Durée de vie du refresh token (ms), `0` = jusqu'à révocation/déconnexion |
 | `CLOUDINARY_CLOUD_NAME`      | Identifiant du cloud Cloudinary  |
 | `MAIL_USERNAME` / `MAIL_PASSWORD` | Identifiants SMTP           |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Identifiants OAuth Google (facultatifs) |
@@ -699,6 +705,11 @@ Voir le fichier [`.env.example`](./.env.example) pour la liste complète.
 | `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | Identifiants Cloudinary requis pour les pièces jointes privées |
 | `CHAT_MEDIA_MAX_FILE_SIZE_BYTES` | Limite par pièce jointe, en octets (50 Mo par défaut) |
 | `WEBRTC_TURN_URLS` / `WEBRTC_TURN_SHARED_SECRET` | Serveur TURN compatible coturn REST pour les réseaux qui exigent un relais |
+
+> Avec `JWT_REFRESH_EXPIRATION=0`, le refresh token reste stocké côté navigateur
+> et n'expire pas automatiquement. Il est révoqué à la déconnexion ou après une
+> réinitialisation du mot de passe. Éviter cette option sur un appareil partagé;
+> toute session compromise doit être révoquée.
 
 ---
 
@@ -714,6 +725,8 @@ Voir le fichier [`.env.example`](./.env.example) pour la liste complète.
    | `DB_URL` | connection string Neon (avec `?sslmode=require`) |
    | `DB_USERNAME` / `DB_PASSWORD` | identifiants Neon |
    | `JWT_SECRET` | secret fort dédié à la prod |
+   | `JWT_ACCESS_EXPIRATION` | `3600000` (1 heure) |
+   | `JWT_REFRESH_EXPIRATION` | `0` (session renouvelable jusqu'à révocation) |
    | `MAIL_USERNAME` / `MAIL_PASSWORD` | identifiants SMTP |
    | `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | identifiants Cloudinary |
    | `CORS_ALLOWED_ORIGINS` | domaine(s) du frontend en prod |

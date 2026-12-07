@@ -100,8 +100,8 @@ application:
     # échoue au démarrage plutôt que de retomber sur un secret dev connu de
     # tous (signalé comme "sensitive data exposure" par les scanners).
     secret: ${JWT_SECRET}
-    access-token-expiration-ms: ${JWT_ACCESS_EXPIRATION:900000}      # 15 minutes
-    refresh-token-expiration-ms: ${JWT_REFRESH_EXPIRATION:604800000} # 7 jours
+    access-token-expiration-ms: ${JWT_ACCESS_EXPIRATION:3600000} # 1 heure
+    refresh-token-expiration-ms: ${JWT_REFRESH_EXPIRATION:0} # 0 = jusqu'à révocation/déconnexion
     issuer: campuslink-backend
 
   # ===================== Cloudinary =====================

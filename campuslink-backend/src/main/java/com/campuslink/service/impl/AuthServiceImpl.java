@@ -217,7 +217,7 @@ public class AuthServiceImpl implements AuthService {
         RefreshToken storedToken = refreshTokenRepository.findByIdAndRevokedFalse(tokenId)
                 .orElseThrow(() -> new UnauthorizedException("Refresh token invalide, expiré ou déjà utilisé."));
 
-        if (storedToken.getExpiresAt().isBefore(Instant.now())) {
+        if (storedToken.getExpiresAt() != null && storedToken.getExpiresAt().isBefore(Instant.now())) {
             throw new UnauthorizedException("Refresh token expiré.");
         }
 
@@ -262,7 +262,9 @@ public class AuthServiceImpl implements AuthService {
 
         RefreshToken refreshTokenEntity = RefreshToken.builder()
                 .user(principal.getUser())
-                .expiresAt(Instant.now().plusMillis(jwtService.getRefreshTokenExpirationMs()))
+                .expiresAt(jwtService.getRefreshTokenExpirationMs() > 0
+                        ? Instant.now().plusMillis(jwtService.getRefreshTokenExpirationMs())
+                        : null)
                 .build();
         refreshTokenEntity = refreshTokenRepository.save(refreshTokenEntity);
 

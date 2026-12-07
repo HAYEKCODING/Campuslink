@@ -20,11 +20,11 @@ function renderInRouter(Component, initialEntry = "/") {
 }
 
 describe("CampusLink educational experience", () => {
-  it("uses a vivid blue and cyan palette", () => {
+  it("uses a neutral white and slate palette", () => {
     const colors = tailwindConfig.theme.extend.colors;
 
-    expect(colors.brand[600]).toBe("#2563eb");
-    expect(colors.accent[500]).toBe("#0891b2");
+    expect(colors.brand[600]).toBe("#475569");
+    expect(colors.accent[500]).toBe("#64748b");
   });
 
   it("presents the platform as a place for study and collaboration", () => {

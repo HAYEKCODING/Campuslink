@@ -369,7 +369,6 @@ class AuthServiceImplTest {
 
             RefreshToken storedToken = RefreshToken.builder()
                     .user(user)
-                    .expiresAt(Instant.now().plusSeconds(3600))
                     .build();
             storedToken.setId(tokenId);
 
@@ -379,7 +378,7 @@ class AuthServiceImplTest {
             when(refreshTokenRepository.findByIdAndRevokedFalse(tokenId)).thenReturn(Optional.of(storedToken));
             when(userRepository.findByEmail("etudiant@campuslink.io")).thenReturn(Optional.of(user));
             when(jwtService.generateAccessToken(any())).thenReturn("new-access-token");
-            when(jwtService.getRefreshTokenExpirationMs()).thenReturn(604_800_000L);
+            when(jwtService.getRefreshTokenExpirationMs()).thenReturn(0L);
             when(jwtService.getAccessTokenExpirationMs()).thenReturn(900_000L);
             when(refreshTokenRepository.save(any(RefreshToken.class)))
                     .thenAnswer(invocation -> {
@@ -401,6 +400,9 @@ class AuthServiceImplTest {
             assertThat(storedToken.isRevoked())
                     .as("L'ancien refresh token doit être révoqué (rotation)")
                     .isTrue();
+            ArgumentCaptor<RefreshToken> tokenCaptor = ArgumentCaptor.forClass(RefreshToken.class);
+            verify(refreshTokenRepository, times(2)).save(tokenCaptor.capture());
+            assertThat(tokenCaptor.getAllValues().get(1).getExpiresAt()).isNull();
         }
 
         @Test

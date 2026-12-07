@@ -1,4 +1,5 @@
 import { Client } from "@stomp/stompjs";
+import { getFreshAccessToken } from "./api";
 
 /**
  * Client STOMP temps réel (messagerie, accusés de lecture, notifications).
@@ -68,7 +69,13 @@ class RealtimeClient {
 
     this.client = new Client({
       webSocketFactory: () => new WebSocket(resolveWsUrl()),
-      connectHeaders: { Authorization: `Bearer ${readAccessToken()}` },
+      beforeConnect: async () => {
+        const token = await getFreshAccessToken();
+        if (!token) {
+          throw new Error("Impossible de renouveler la session temps réel.");
+        }
+        this.client.connectHeaders = { Authorization: `Bearer ${token}` };
+      },
       reconnectDelay: 5000,
       heartbeatIncoming: 15000,
       heartbeatOutgoing: 15000,

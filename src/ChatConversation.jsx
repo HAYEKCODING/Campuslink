@@ -490,10 +490,11 @@ export default function ChatConversation() {
           )
         );
       })
-      .catch(() => {
+      .catch((err) => {
         setMessages((prev) =>
           prev.map((m) => (m === optimistic ? { ...m, pending: false, failed: true } : m))
         );
+        setMessageError(err.message || "Impossible d'envoyer le message. Vérifiez votre connexion puis réessayez.");
       })
       .finally(() => setSending(false));
   };
