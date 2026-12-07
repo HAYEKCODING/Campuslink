@@ -248,7 +248,7 @@ CALL campuslink_create_index('user_roles', 'idx_user_roles_role_id', 'role_id');
 CREATE TABLE IF NOT EXISTS refresh_tokens (
     id            BINARY(16)    PRIMARY KEY,
     user_id       BINARY(16)    NOT NULL,
-    expires_at    DATETIME(6) NOT NULL,
+    expires_at    DATETIME(6),
     revoked       TINYINT(1)  NOT NULL DEFAULT 0,
     created_at    DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     updated_at    DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)

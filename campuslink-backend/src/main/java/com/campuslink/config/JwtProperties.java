@@ -26,7 +26,8 @@ public class JwtProperties {
     private long accessTokenExpirationMs;
 
     /**
-     * Durée de validité du refresh token, en millisecondes.
+     * Durée de validité du refresh token, en millisecondes. Une valeur nulle
+     * ou négative signifie qu'il reste valide jusqu'à sa révocation.
      */
     private long refreshTokenExpirationMs;
 

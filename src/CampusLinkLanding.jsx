@@ -25,8 +25,8 @@ import { LoadingState, EmptyState, ErrorState } from "./components/ui/AsyncState
 /**
  * CampusLink — Landing page
  *
- * Direction artistique : fond marine profond pour le héros, cartes blanches
- * flottantes, accents bleu électrique → cyan. Le contenu éditorial reste
+ * Direction artistique : fond blanc, cartes sobres et accents neutres.
+ * Le contenu éditorial reste
  * identique (sections ancrées, témoignages et contact branchés sur l'API).
  */
 
@@ -342,13 +342,13 @@ export default function CampusLinkLanding() {
 
       <main>
         {/* ---------- HÉRO ---------- */}
-        <section id="accueil" className="relative scroll-mt-28 overflow-hidden bg-ink-900 text-white">
+        <section id="accueil" className="relative scroll-mt-28 overflow-hidden bg-white text-ink-900">
           <div className="absolute inset-0 bg-mesh" aria-hidden="true" />
           <div className="absolute inset-0 bg-grid opacity-[0.06]" aria-hidden="true" />
 
           <div className="relative mx-auto grid max-w-7xl gap-14 px-6 pb-24 pt-16 md:px-10 md:pt-24 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
             <div className="animate-fadeUp">
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-xs font-semibold text-accent-200">
+              <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 py-1.5 text-xs font-semibold text-brand-700">
                 <Sparkles className="h-3.5 w-3.5" />
                 Le réseau étudiant de votre campus
               </span>
@@ -356,20 +356,20 @@ export default function CampusLinkLanding() {
               <h1 className="mt-6 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
                 Bienvenue sur
                 <br />
-                <span className="bg-gradient-to-r from-brand-300 via-accent-200 to-white bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-brand-700 via-accent-600 to-ink-900 bg-clip-text text-transparent">
                   CampusLink
                 </span>
               </h1>
 
-              <p className="mt-5 max-w-lg text-base leading-relaxed text-slate-300">
+              <p className="mt-5 max-w-lg text-base leading-relaxed text-slate-600">
                 Le réseau éducatif qui relie les étudiants de votre campus et de votre quartier.
               </p>
 
               <ul className="mt-8 space-y-3">
                 {CHECKLIST.map((item) => (
-                  <li key={item} className="flex items-start gap-3 text-sm text-slate-200">
-                    <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-accent-400/20">
-                      <Check className="h-3 w-3 text-accent-300" strokeWidth={3} />
+                  <li key={item} className="flex items-start gap-3 text-sm text-slate-700">
+                    <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-brand-100">
+                      <Check className="h-3 w-3 text-brand-700" strokeWidth={3} />
                     </span>
                     {item}
                   </li>
@@ -377,13 +377,13 @@ export default function CampusLinkLanding() {
               </ul>
 
               <div className="mt-9 flex flex-wrap items-center gap-3">
-                <Link to="/inscription" className="cl-btn-dark px-6 py-3">
+                <Link to="/inscription" className="cl-btn-primary px-6 py-3">
                   Commencer maintenant
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <a
                   href="#a-propos"
-                  className="cl-btn border border-white/20 px-6 py-3 text-white hover:bg-white/10"
+                  className="cl-btn-ghost px-6 py-3"
                 >
                   En savoir plus
                 </a>
@@ -399,23 +399,23 @@ export default function CampusLinkLanding() {
                             key={src}
                             src={src}
                             alt=""
-                            className="h-10 w-10 rounded-full border-2 border-ink-900 object-cover"
+                            className="h-10 w-10 rounded-full border-2 border-white object-cover"
                           />
                         ))}
                       </div>
                     )}
                     <div className="text-sm">
-                      <span className="font-bold text-white">
+                      <span className="font-bold text-ink-900">
                         +{stats.memberCount.toLocaleString("fr-FR")} étudiants
                       </span>
-                      <span className="block text-slate-400">déjà inscrits</span>
+                      <span className="block text-slate-500">déjà inscrits</span>
                     </div>
-                    <span className="h-8 w-px bg-white/15" aria-hidden="true" />
+                    <span className="h-8 w-px bg-slate-200" aria-hidden="true" />
                   </>
                 )}
                 <div className="text-sm">
-                  <span className="font-bold text-white">Bouaké</span>
-                  <span className="block text-slate-400">Première ville couverte</span>
+                  <span className="font-bold text-ink-900">Bouaké</span>
+                  <span className="block text-slate-500">Première ville couverte</span>
                 </div>
               </div>
             </div>
@@ -426,7 +426,7 @@ export default function CampusLinkLanding() {
                 className="absolute -inset-6 rounded-[3rem] bg-gradient-to-br from-brand-500/30 via-accent-500/20 to-transparent blur-2xl"
                 aria-hidden="true"
               />
-              <div className="relative overflow-hidden rounded-4xl border border-white/15 bg-white/5 p-3 backdrop-blur">
+              <div className="relative overflow-hidden rounded-4xl border border-slate-200 bg-white/80 p-3 shadow-soft">
                 <img
                   src="/hero-students.png"
                   alt="Étudiants souriants regardant un téléphone"

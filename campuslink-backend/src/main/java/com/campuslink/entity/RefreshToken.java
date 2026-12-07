@@ -29,6 +29,9 @@ import java.time.Instant;
  * est persisté. Une fuite de cette table ne permet donc pas de rejouer un token :
  * il faudrait encore connaître la clé de signature du serveur.</p>
  *
+ * <p>Une expiration nulle signifie que le token reste valide jusqu'à sa
+ * révocation explicite. Le JWT ne porte alors pas de claim {@code exp}.</p>
+ *
  * <p>Permet deux opérations impossibles avec un JWT purement stateless :</p>
  * <ul>
  *     <li>Révocation immédiate (logout, avant l'expiration naturelle du token)</li>
@@ -57,8 +60,7 @@ public class RefreshToken extends BaseEntity {
     private User user;
 
     @ToString.Include
-    @NotNull(message = "La date d'expiration est obligatoire.")
-    @Column(name = "expires_at", nullable = false)
+    @Column(name = "expires_at")
     private Instant expiresAt;
 
     @ToString.Include

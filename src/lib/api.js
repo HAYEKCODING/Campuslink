@@ -109,6 +109,32 @@ async function tryRefreshToken() {
   }
 }
 
+function accessTokenNeedsRefresh(token) {
+  try {
+    const encodedPayload = token.split(".")[1]
+      .replace(/-/g, "+")
+      .replace(/_/g, "/")
+      .padEnd(Math.ceil(token.split(".")[1].length / 4) * 4, "=");
+    const payload = JSON.parse(atob(encodedPayload));
+    return !payload.exp || payload.exp * 1000 <= Date.now() + 30_000;
+  } catch {
+    return true;
+  }
+}
+
+export async function getFreshAccessToken() {
+  const token = getToken();
+  if (!token) return null;
+  if (!accessTokenNeedsRefresh(token)) return token;
+  if (!getRefreshToken()) return null;
+
+  refreshInFlight = refreshInFlight || tryRefreshToken().finally(() => {
+    refreshInFlight = null;
+  });
+  const refreshed = await refreshInFlight;
+  return refreshed ? getToken() : null;
+}
+
 async function request(path, {
   method = "GET",
   body,

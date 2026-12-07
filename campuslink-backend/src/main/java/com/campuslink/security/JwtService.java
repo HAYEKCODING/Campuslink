@@ -3,6 +3,7 @@ package com.campuslink.security;
 import com.campuslink.config.JwtProperties;
 import com.campuslink.constant.SecurityConstants;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -65,15 +66,16 @@ public class JwtService {
      */
     public String generateRefreshToken(UserDetails userDetails, UUID tokenId) {
         Instant now = Instant.now();
-        return Jwts.builder()
+        JwtBuilder builder = Jwts.builder()
                 .id(tokenId.toString())
                 .subject(userDetails.getUsername())
                 .issuer(jwtProperties.getIssuer())
                 .issuedAt(Date.from(now))
-                .expiration(Date.from(now.plusMillis(jwtProperties.getRefreshTokenExpirationMs())))
-                .claim(SecurityConstants.TOKEN_TYPE_CLAIM, SecurityConstants.REFRESH_TOKEN_TYPE)
-                .signWith(signingKey())
-                .compact();
+                .claim(SecurityConstants.TOKEN_TYPE_CLAIM, SecurityConstants.REFRESH_TOKEN_TYPE);
+        if (jwtProperties.getRefreshTokenExpirationMs() > 0) {
+            builder.expiration(Date.from(now.plusMillis(jwtProperties.getRefreshTokenExpirationMs())));
+        }
+        return builder.signWith(signingKey()).compact();
     }
 
     private String buildToken(UserDetails userDetails, long expirationMs, String tokenType) {

@@ -217,7 +217,7 @@ CREATE INDEX IF NOT EXISTS idx_user_roles_role_id ON user_roles (role_id);
 CREATE TABLE IF NOT EXISTS refresh_tokens (
     id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id       UUID         NOT NULL,
-    expires_at    TIMESTAMPTZ  NOT NULL,
+    expires_at    TIMESTAMPTZ,
     revoked       BOOLEAN      NOT NULL DEFAULT FALSE,
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
     updated_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
