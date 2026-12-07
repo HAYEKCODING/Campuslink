@@ -343,9 +343,6 @@ export default function CampusLinkLanding() {
       <main>
         {/* ---------- HÉRO ---------- */}
         <section id="accueil" className="relative scroll-mt-28 overflow-hidden bg-white text-ink-900">
-          <div className="absolute inset-0 bg-mesh" aria-hidden="true" />
-          <div className="absolute inset-0 bg-grid opacity-[0.06]" aria-hidden="true" />
-
           <div className="relative mx-auto grid max-w-7xl gap-14 px-6 pb-24 pt-16 md:px-10 md:pt-24 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
             <div className="animate-fadeUp">
               <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 py-1.5 text-xs font-semibold text-brand-700">
