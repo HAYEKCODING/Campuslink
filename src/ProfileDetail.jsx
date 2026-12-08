@@ -13,7 +13,12 @@ import {
 } from "lucide-react";
 import Layout from "./Layout";
 import { useAsyncData } from "./hooks/useAsyncData";
-import { getMyProfile, getProfileById, subscribeToProfile } from "./services/profileService";
+import {
+  getMyProfile,
+  getProfileById,
+  getSubscribedProfileIds,
+  subscribeToProfile,
+} from "./services/profileService";
 import { getMatches } from "./services/matchesService";
 import { getBlockedUsers } from "./services/safetyService";
 import ReportBlockDialog from "./components/ReportBlockDialog";
@@ -64,13 +69,22 @@ export default function ProfileDetail() {
     () => (isSelf ? Promise.resolve([]) : getBlockedUsers().catch(() => [])),
     [isSelf]
   );
+  // Abonnements existants : sans cet appel, la fiche affichait « S'abonner »
+  // sur un profil déjà suivi et le POST répondait « déjà abonné ».
+  const { data: subscribedProfileIds, loading: subscribedLoading } = useAsyncData(
+    () => (isSelf ? Promise.resolve(new Set()) : getSubscribedProfileIds().catch(() => new Set())),
+    [isSelf]
+  );
 
   const contact = !isSelf && matches && profile
     ? matches.find((m) => m.autreUtilisateurProfilId === profile.id)
     : null;
+  const alreadySubscribed = Boolean(
+    subscribed || (profile?.legacyId != null && subscribedProfileIds?.has(profile.legacyId))
+  );
 
   const handleSubscribe = () => {
-    if (subscribed || subscribing) return;
+    if (alreadySubscribed || subscribing) return;
     setSubscribeNotice("");
     setSubscribeError("");
     setSubscribing(true);
@@ -146,12 +160,12 @@ export default function ProfileDetail() {
               <div className="flex flex-wrap gap-2">
                 <button
                   onClick={handleSubscribe}
-                  disabled={subscribed || subscribing}
-                  aria-pressed={subscribed}
-                  className={subscribed ? "cl-btn bg-emerald-50 px-5 py-2.5 text-emerald-700" : "cl-btn-primary"}
+                  disabled={alreadySubscribed || subscribing || (!isSelf && subscribedLoading)}
+                  aria-pressed={alreadySubscribed}
+                  className={alreadySubscribed ? "cl-btn bg-emerald-50 px-5 py-2.5 text-emerald-700" : "cl-btn-primary"}
                 >
-                  {subscribed ? <UserCheck className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
-                  {subscribed ? "Abonné" : subscribing ? "Abonnement..." : "S'abonner"}
+                  {alreadySubscribed ? <UserCheck className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
+                  {alreadySubscribed ? "Abonné" : subscribing ? "Abonnement..." : "S'abonner"}
                 </button>
                 <button
                   onClick={() => contact && navigate(`/app/messages/${contact.id}`, {
