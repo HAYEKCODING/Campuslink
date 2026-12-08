@@ -148,6 +148,16 @@ application:
     # - prod : false par défaut ; ne jamais activer : les utilisateurs
     #   n'enverraient jamais d'email et l'OTP / reset deviendrait inutilisable.
     log-only: ${MAIL_LOG_ONLY:false}
+    # Envoi par API HTTPS (port 443) dès que cette clé est renseignée, à la
+    # place du SMTP. Indispensable sur Render Free, qui bloque le trafic
+    # sortant SMTP (ports 25, 465 et 587) : /auth/forgot-password y répondait
+    # 503 sans qu'aucun email ne parte. Créer un compte Brevo, valider
+    # l'adresse expéditrice (Senders) puis renseigner BREVO_API_KEY + MAIL_FROM.
+    brevo-api-key: ${BREVO_API_KEY:}
+    # Adresse expéditrice : doit être validée dans Brevo. Par défaut, on
+    # réutilise MAIL_USERNAME pour ne pas dupliquer la configuration.
+    from: ${MAIL_FROM:${spring.mail.username:}}
+    from-name: ${MAIL_FROM_NAME:CampusLink}
 
   # ===================== OTP =====================
   otp:

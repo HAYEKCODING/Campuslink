@@ -231,7 +231,11 @@ export default function CampusLinkLogin() {
             </div>
           )}
 
-          {error && <p className="text-sm text-rose-500">{error}</p>}
+          {/* En mode réinitialisation, l'erreur est déjà affichée dans l'encart
+              ci-dessus : on évite le doublon sous le bouton de connexion. */}
+          {error && !(resetMode && resetStatus === "error") && (
+            <p className="text-sm text-rose-500">{error}</p>
+          )}
 
           <button
             type="submit"

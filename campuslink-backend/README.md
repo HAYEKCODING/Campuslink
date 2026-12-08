@@ -698,7 +698,8 @@ Voir le fichier [`.env.example`](./.env.example) pour la liste complète.
 | `JWT_ACCESS_EXPIRATION`   | Durée de vie de l'access token (ms), 3 600 000 par défaut (1 heure) |
 | `JWT_REFRESH_EXPIRATION`   | Durée de vie du refresh token (ms), `0` = jusqu'à révocation/déconnexion |
 | `CLOUDINARY_CLOUD_NAME`      | Identifiant du cloud Cloudinary  |
-| `MAIL_USERNAME` / `MAIL_PASSWORD` | Identifiants SMTP           |
+| `MAIL_USERNAME` / `MAIL_PASSWORD` | Identifiants SMTP (hébergement autorisant le SMTP sortant) |
+| `BREVO_API_KEY` / `MAIL_FROM` | Envoi par API HTTPS Brevo (port 443) — **obligatoire sur Render Free**, qui bloque les ports SMTP 25/465/587 |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Identifiants OAuth Google (facultatifs) |
 | `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET` | Identifiants OAuth Facebook (facultatifs) |
 | `OAUTH2_FRONTEND_URL` | Origine publique du frontend qui reçoit le callback |
@@ -727,7 +728,7 @@ Voir le fichier [`.env.example`](./.env.example) pour la liste complète.
    | `JWT_SECRET` | secret fort dédié à la prod |
    | `JWT_ACCESS_EXPIRATION` | `3600000` (1 heure) |
    | `JWT_REFRESH_EXPIRATION` | `0` (session renouvelable jusqu'à révocation) |
-   | `MAIL_USERNAME` / `MAIL_PASSWORD` | identifiants SMTP |
+   | `BREVO_API_KEY` / `MAIL_FROM` | envoi par API HTTPS Brevo — **obligatoire sur Render Free** : les web services Free bloquent le SMTP sortant (ports 25/465/587), donc Gmail SMTP échoue systématiquement en 503. L'adresse `MAIL_FROM` doit être validée dans Brevo (Senders). Sur un plan Render payant, `MAIL_USERNAME`/`MAIL_PASSWORD` restent utilisables. |
    | `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | identifiants Cloudinary |
    | `CORS_ALLOWED_ORIGINS` | domaine(s) du frontend en prod |
    | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | OAuth Client ID et secret Google |
