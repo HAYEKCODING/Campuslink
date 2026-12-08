@@ -14,13 +14,19 @@ COPY --from=build /build/target/campuslink-backend.jar app.jar
 RUN chown campuslink:campuslink app.jar
 USER campuslink
 
-EXPOSE 8080
+# Render injecte PORT (10000 par defaut) ; l'application s'y lie via server.port.
+EXPOSE 10000
 
 # Keep the Java heap within the container memory limit on small instances.
+# TieredStopAtLevel=1 : le C1 suffit pour servir l'API et raccourcit nettement
+# le temps de demarrage sur les petites instances (0.1 vCPU chez Render), ou le
+# scan de port peut expirer avant que Tomcat ne se lie.
 # JAVA_TOOL_OPTIONS can be overridden from the hosting platform when needed.
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=60.0 -XX:InitialRAMPercentage=20.0 -XX:+UseSerialGC"
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=60.0 -XX:InitialRAMPercentage=20.0 -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
 
-HEALTHCHECK --interval=15s --timeout=5s --start-period=40s --retries=5 \
-    CMD wget -qO- http://localhost:8080/api/actuator/health | grep -q '"status":"UP"' || exit 1
+# Le port doit suivre PORT : en production l'application ecoute sur 10000, pas 8080.
+# start-period genereux : le demarrage JPA/Hibernate est lent sur petite instance.
+HEALTHCHECK --interval=15s --timeout=5s --start-period=180s --retries=10 \
+    CMD wget -qO- "http://127.0.0.1:${PORT:-8080}/api/actuator/health" | grep -q '"status":"UP"' || exit 1
 
 ENTRYPOINT ["java", "-jar", "app.jar"]
