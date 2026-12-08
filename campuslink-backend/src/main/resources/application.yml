@@ -162,7 +162,10 @@ application:
   password-reset:
     token-expiration-minutes: ${PASSWORD_RESET_EXPIRATION_MINUTES:30}
     resend-cooldown-seconds: ${PASSWORD_RESET_COOLDOWN_SECONDS:60}
-    reset-url: ${PASSWORD_RESET_URL:http://localhost:3000/reset-password}
+    # Le lien envoyé par email doit toujours pointer vers le front réel : il est
+    # dérivé de application.frontend-url (FRONTEND_URL) plutôt que codé en dur,
+    # sinon les liens partaient vers http://localhost:3000 en production.
+    reset-url: ${application.frontend-url}/reset-password
     cleanup-cron: ${PASSWORD_RESET_CLEANUP_CRON:0 */15 * * * *}
 
   # ===================== CORS =====================

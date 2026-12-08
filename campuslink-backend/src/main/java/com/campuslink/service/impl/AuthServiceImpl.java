@@ -12,7 +12,6 @@ import com.campuslink.entity.RefreshToken;
 import com.campuslink.entity.Role;
 import com.campuslink.entity.User;
 import com.campuslink.exception.BadRequestException;
-import com.campuslink.enums.OtpType;
 import com.campuslink.enums.AccountStatus;
 import com.campuslink.enums.Gender;
 import com.campuslink.enums.RoleName;
@@ -26,7 +25,6 @@ import com.campuslink.repository.UserRepository;
 import com.campuslink.security.JwtService;
 import com.campuslink.security.UserPrincipal;
 import com.campuslink.service.AuthService;
-import com.campuslink.service.OtpService;
 import com.campuslink.util.EmailMasker;
 import io.jsonwebtoken.JwtException;
 import lombok.RequiredArgsConstructor;
@@ -62,7 +60,6 @@ public class AuthServiceImpl implements AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final UserMapper userMapper;
-    private final OtpService otpService;
     private final OAuthIdentityRepository oauthIdentityRepository;
 
     @Override
@@ -83,9 +80,15 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new IllegalStateException(
                         "Rôle STUDENT introuvable en base — vérifier le script de seed (database/schema.sql)."));
 
+        // Le compte est utilisable immédiatement : plus aucun code de
+        // vérification n'est envoyé par email à l'inscription (l'envoi SMTP
+        // échouait ou n'arrivait pas, laissant les nouveaux inscrits bloqués
+        // sur un écran de code qu'ils ne pouvaient jamais valider).
         User user = User.builder()
                 .email(email)
                 .password(passwordEncoder.encode(request.getPassword()))
+                .status(AccountStatus.ACTIVE)
+                .emailVerified(true)
                 .build();
         user.addRole(studentRole);
 
@@ -97,10 +100,7 @@ public class AuthServiceImpl implements AuthService {
         user.setProfile(profile);
 
         User savedUser = userRepository.save(user);
-        log.info("Nouveau compte créé : {}", EmailMasker.mask(savedUser.getEmail()));
-
-        // Le code OTP est créé dans cette transaction; seul l'envoi SMTP est asynchrone.
-        otpService.generateAndSend(savedUser.getEmail(), OtpType.EMAIL_VERIFICATION);
+        log.info("Nouveau compte créé (actif immédiatement) : {}", EmailMasker.mask(savedUser.getEmail()));
 
         return userMapper.toUserResponse(savedUser);
     }

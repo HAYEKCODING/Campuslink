@@ -76,7 +76,7 @@ const HOW_IT_WORKS = [
   {
     icon: UserPlus,
     title: "Créez votre compte",
-    description: "Inscrivez-vous avec votre adresse e-mail et confirmez-la avec le code reçu.",
+    description: "Inscrivez-vous avec votre adresse e-mail : votre compte est actif immédiatement.",
   },
   {
     icon: User,

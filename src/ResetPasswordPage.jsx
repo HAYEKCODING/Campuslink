@@ -98,7 +98,7 @@ export default function ResetPasswordPage() {
             </p>
             <button
               type="button"
-              onClick={() => navigate("/connexion")}
+              onClick={() => navigate("/connexion?reset=1")}
               className="cl-btn-primary w-full py-3"
             >
               Se connecter

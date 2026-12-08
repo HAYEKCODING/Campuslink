@@ -1,14 +1,18 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { User, Mail, Phone, Lock, Eye, EyeOff, RotateCw, ArrowRight } from "lucide-react";
+import { User, Mail, Phone, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import AuthShell from "./components/ui/AuthShell";
-import { resendEmailVerification, signup, verifyEmailAndLogin } from "./services/authService";
+import { login, signup } from "./services/authService";
 
 /**
  * CampusLink — Créer un compte
  * Formulaire entièrement contrôlé, avec validation obligatoire de chaque
  * champ avant de pouvoir soumettre (impossible d'avancer sans avoir
  * correctement rempli le formulaire).
+ *
+ * L'inscription ne demande plus de code envoyé par email : les nouveaux
+ * inscrits ne recevaient jamais ce code et restaient bloqués. Le compte est
+ * actif dès la création, et l'utilisateur est connecté dans la foulée.
  */
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -64,11 +68,6 @@ export default function CampusLinkSignup() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
-  const [verificationPending, setVerificationPending] = useState(false);
-  const [verificationCode, setVerificationCode] = useState("");
-  const [verificationSubmitting, setVerificationSubmitting] = useState(false);
-  const [resendingCode, setResendingCode] = useState(false);
-  const [verificationNotice, setVerificationNotice] = useState("");
 
   const validate = () => {
     const errors = {};
@@ -110,42 +109,29 @@ export default function CampusLinkSignup() {
       return;
     }
 
+    const cleanEmail = email.trim();
+
     setSubmitting(true);
-    signup({ fullName, firstName, email, phone, password, confirmPassword, gender })
-      .then(() => {
-        setVerificationPending(true);
-        setVerificationNotice("Votre compte est créé. Un code a été demandé pour cette adresse; si vous ne le recevez pas, utilisez le bouton de renvoi après le délai anti-spam.");
-      })
+    signup({ fullName, firstName, email: cleanEmail, phone, password, confirmPassword, gender })
+      // Le compte est immédiatement utilisable : on enchaîne sur la connexion
+      // pour amener l'inscrit directement à la complétion de son profil.
+      .then(() => login({ email: cleanEmail, password }))
+      .then(() => navigate("/onboarding/1"))
       .catch((err) => {
         if (err.fieldErrors) setFieldErrors(err.fieldErrors);
         if (err.status === 409) {
-          setVerificationPending(true);
-          setVerificationNotice("Un compte utilise déjà cette adresse. S’il n’a pas encore été confirmé, demandez un nouveau code; sinon, connectez-vous.");
+          setError(
+            "Un compte utilise déjà cette adresse. Connectez-vous, ou utilisez « Mot de passe oublié » pour retrouver l'accès."
+          );
+        } else if (err.status === 401) {
+          // Compte créé mais connexion automatique refusée : on invite à se
+          // connecter normalement plutôt que d'afficher une erreur bloquante.
+          navigate("/connexion?inscrit=1");
         } else {
           setError(err.message || "Impossible de créer le compte. Vérifiez les informations et réessayez.");
         }
       })
       .finally(() => setSubmitting(false));
-  };
-
-  const handleVerifyEmail = (event) => {
-    event.preventDefault();
-    setError(null);
-    setVerificationSubmitting(true);
-    verifyEmailAndLogin({ email, code: verificationCode, password })
-      .then(() => navigate("/onboarding/1"))
-      .catch((err) => setError(err.message || "Vérification impossible. Vérifiez le code et réessayez."))
-      .finally(() => setVerificationSubmitting(false));
-  };
-
-  const handleResendCode = () => {
-    setError(null);
-    setVerificationNotice("");
-    setResendingCode(true);
-    resendEmailVerification(email.trim())
-      .then(() => setVerificationNotice("Si un compte correspondant existe, un nouveau code a été envoyé."))
-      .catch((err) => setError(err.message || "Impossible de renvoyer le code."))
-      .finally(() => setResendingCode(false));
   };
 
   return (
@@ -154,52 +140,6 @@ export default function CampusLinkSignup() {
       subtitle="Rejoignez la communauté CampusLink en quelques minutes."
     >
 
-        {verificationPending ? (
-          <form className="space-y-4" onSubmit={handleVerifyEmail}>
-            <p className="text-sm text-slate-600" role="status">{verificationNotice}</p>
-            <p className="text-xs text-slate-500">
-              Adresse concernée : <strong>{email.trim()}</strong>. Vérifiez aussi le dossier courrier indésirable.
-            </p>
-            <InputField
-              icon={Mail}
-              placeholder="Code de vérification reçu par email"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              value={verificationCode}
-              onChange={setVerificationCode}
-              error={fieldErrors.verificationCode}
-            />
-            {error && <p role="alert" className="text-sm text-rose-500">{error}</p>}
-            <button
-              type="submit"
-              disabled={verificationSubmitting || !verificationCode.trim()}
-              className="cl-btn-primary w-full py-3"
-            >
-              {verificationSubmitting ? "Vérification..." : "Vérifier et continuer"}
-            </button>
-            <button
-              type="button"
-              onClick={handleResendCode}
-              disabled={resendingCode}
-              className="w-full inline-flex items-center justify-center gap-2 text-sm font-semibold text-brand-600 hover:underline disabled:opacity-60"
-            >
-              <RotateCw className={`h-4 w-4 ${resendingCode ? "animate-spin" : ""}`} />
-              {resendingCode ? "Envoi..." : "Renvoyer le code"}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setVerificationPending(false);
-                setError(null);
-                setVerificationNotice("");
-              }}
-              className="w-full text-sm text-slate-500 hover:text-slate-700"
-            >
-              Retour au formulaire
-            </button>
-          </form>
-        ) : (
         <form className="space-y-4" onSubmit={handleSubmit} noValidate>
           <InputField
             icon={User}
@@ -297,8 +237,11 @@ export default function CampusLinkSignup() {
             {submitting ? "Création..." : "Créer mon compte"}
             {!submitting && <ArrowRight className="h-4 w-4" />}
           </button>
+
+          <p className="text-center text-xs text-slate-400">
+            Aucun code de vérification : votre compte est prêt dès l'inscription.
+          </p>
         </form>
-        )}
 
         <p className="mt-8 text-center text-sm text-slate-500">
           Déjà un compte ?{" "}

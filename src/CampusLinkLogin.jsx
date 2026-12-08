@@ -73,17 +73,33 @@ export default function CampusLinkLogin() {
   const [error, setError] = useState(null);
   const [resetMode, setResetMode] = useState(false);
   const [resetStatus, setResetStatus] = useState(null); // null | "sending" | "sent" | "error"
+  const [notice, setNotice] = useState(null);
   const [oauthProviders, setOAuthProviders] = useState(null);
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
     const oauthError = query.get("oauthError");
+
+    // Retour depuis l'inscription (?inscrit=1) ou depuis la page de
+    // réinitialisation (?reset=1) : on confirme que le parcours est terminé.
+    const signupDone = query.get("inscrit") === "1";
+    const resetDone = query.get("reset") === "1";
+    if (signupDone || resetDone) {
+      setNotice(
+        resetDone
+          ? "Mot de passe mis à jour. Connectez-vous avec votre nouveau mot de passe."
+          : "Compte créé. Connectez-vous pour continuer."
+      );
+    }
     if (oauthError) {
       setError(oauthError === "cancelled"
         ? "La connexion avec le fournisseur a été annulée."
         : oauthError === "account"
           ? "Impossible de connecter ce compte. Vérifiez l'adresse utilisée ou connectez-vous d'abord avec votre compte existant."
           : "La connexion avec le fournisseur a échoué. Réessayez.");
+      window.history.replaceState(null, "", window.location.pathname);
+    } else if (signupDone || resetDone) {
+      setResetMode(false);
       window.history.replaceState(null, "", window.location.pathname);
     }
 
@@ -127,6 +143,12 @@ export default function CampusLinkLogin() {
       title="Se connecter"
       subtitle="Bienvenue de retour ! Retrouvez vos contacts et vos conversations."
     >
+        {notice && (
+          <p role="status" className="mb-4 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+            {notice}
+          </p>
+        )}
+
         <form className="space-y-4" onSubmit={handleSubmit}>
           <InputField icon={Mail} placeholder="Email" type="email" value={email} onChange={setEmail} />
           <InputField icon={Lock} placeholder="Mot de passe" toggle value={password} onChange={setPassword} />
@@ -157,7 +179,8 @@ export default function CampusLinkLogin() {
           {resetMode && (
             <div className="space-y-2 rounded-2xl bg-slate-50 p-4">
               <p className="text-xs text-slate-500">
-                Recevez un lien de réinitialisation par email.
+                Recevez un lien de réinitialisation par email : le lien vous
+                ramène ici pour choisir un nouveau mot de passe.
               </p>
               {/* Pas de <form> imbriqué : le navigateur ignore un formulaire
                   placé dans un autre, et le bouton soumettrait la connexion
@@ -182,9 +205,23 @@ export default function CampusLinkLogin() {
                 </button>
               </div>
               {resetStatus === "sent" && (
-                <p className="text-xs text-emerald-600">
-                  Si un compte existe, un email de réception vient d'être envoyé.
-                </p>
+                <div className="space-y-2 rounded-xl bg-emerald-50 p-3 text-xs text-emerald-700">
+                  <p>
+                    Si un compte existe pour <strong>{email}</strong>, un email
+                    contenant le lien vient d'être envoyé. Ouvrez votre boîte
+                    Gmail, cliquez sur « Réinitialiser mon mot de passe »,
+                    choisissez un nouveau mot de passe puis revenez ici pour
+                    vous connecter.
+                  </p>
+                  <a
+                    href="https://mail.google.com"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex font-semibold text-emerald-700 underline"
+                  >
+                    Ouvrir Gmail
+                  </a>
+                </div>
               )}
               {resetStatus === "error" && (
                 <p className="text-xs text-rose-500">

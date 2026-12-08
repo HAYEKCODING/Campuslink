@@ -3,6 +3,7 @@ package com.campuslink.service.impl;
 import com.campuslink.config.PasswordResetProperties;
 import com.campuslink.entity.PasswordResetToken;
 import com.campuslink.entity.User;
+import com.campuslink.enums.AccountStatus;
 import com.campuslink.exception.InvalidTokenException;
 import com.campuslink.exception.TooManyRequestsException;
 import com.campuslink.repository.PasswordResetTokenRepository;
@@ -165,6 +166,33 @@ class PasswordResetServiceImplTest {
             verify(userRepository).save(user);
             verify(passwordResetTokenRepository).save(token);
             verify(refreshTokenRepository).revokeAllActiveForUser(eq(user), any(Instant.class));
+        }
+
+        @Test
+        void shouldActivateAccount_whenStillPendingVerification() {
+            User user = User.builder()
+                    .email(EMAIL)
+                    .password("old-hashed-password")
+                    .status(AccountStatus.PENDING_VERIFICATION)
+                    .emailVerified(false)
+                    .build();
+
+            PasswordResetToken token = PasswordResetToken.builder()
+                    .user(user)
+                    .tokenHash("irrelevant-in-test")
+                    .expiresAt(Instant.now().plusSeconds(1800))
+                    .build();
+            token.setId(UUID.randomUUID());
+
+            when(passwordResetTokenRepository.findByTokenHashAndUsedFalse(anyString()))
+                    .thenReturn(Optional.of(token));
+            when(passwordEncoder.encode("NewSecret123")).thenReturn("new-hashed-password");
+            when(refreshTokenRepository.revokeAllActiveForUser(eq(user), any(Instant.class))).thenReturn(0);
+
+            passwordResetService.resetPassword("raw-token", "NewSecret123");
+
+            assertThat(user.getStatus()).isEqualTo(AccountStatus.ACTIVE);
+            assertThat(user.isEmailVerified()).isTrue();
         }
 
         @Test

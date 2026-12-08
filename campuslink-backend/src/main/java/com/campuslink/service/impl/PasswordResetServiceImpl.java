@@ -3,6 +3,7 @@ package com.campuslink.service.impl;
 import com.campuslink.config.PasswordResetProperties;
 import com.campuslink.entity.PasswordResetToken;
 import com.campuslink.entity.User;
+import com.campuslink.enums.AccountStatus;
 import com.campuslink.exception.InvalidTokenException;
 import com.campuslink.exception.TooManyRequestsException;
 import com.campuslink.repository.PasswordResetTokenRepository;
@@ -103,6 +104,17 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
         User user = token.getUser();
         user.setPassword(passwordEncoder.encode(newPassword));
+
+        // Accéder au lien reçu par email prouve la maîtrise de la boîte : un
+        // compte resté en attente de vérification (anciens inscrits qui n'ont
+        // jamais reçu de code) est activé ici pour pouvoir se reconnecter.
+        if (!user.isEmailVerified()) {
+            user.setEmailVerified(true);
+        }
+        if (user.getStatus() == AccountStatus.PENDING_VERIFICATION) {
+            user.setStatus(AccountStatus.ACTIVE);
+        }
+
         userRepository.save(user);
 
         token.setUsed(true);

@@ -16,10 +16,12 @@ import com.campuslink.dto.response.UserResponse;
 public interface AuthService {
 
     /**
-     * Crée un nouveau compte utilisateur (statut initial : {@code PENDING_VERIFICATION}).
+     * Crée un nouveau compte utilisateur, actif et vérifié dès l'inscription :
+     * aucun code de vérification par email n'est généré ni envoyé.
      *
      * <p>Ne renvoie volontairement pas de tokens : l'inscription et la connexion
-     * restent deux actions distinctes côté client.</p>
+     * restent deux actions distinctes côté client (le front se connecte dans la
+     * foulée avec les identifiants saisis).</p>
      */
     UserResponse register(RegisterRequest request);
 

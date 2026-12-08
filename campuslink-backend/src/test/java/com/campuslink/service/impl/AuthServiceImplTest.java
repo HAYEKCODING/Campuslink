@@ -22,7 +22,6 @@ import com.campuslink.repository.RoleRepository;
 import com.campuslink.repository.UserRepository;
 import com.campuslink.security.JwtService;
 import com.campuslink.security.UserPrincipal;
-import com.campuslink.service.OtpService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -72,8 +71,6 @@ class AuthServiceImplTest {
     @Mock
     private UserMapper userMapper;
     @Mock
-    private OtpService otpService;
-    @Mock
     private OAuthIdentityRepository oauthIdentityRepository;
 
     private AuthServiceImpl authService;
@@ -82,7 +79,7 @@ class AuthServiceImplTest {
     void setUp() {
         authService = new AuthServiceImpl(
                 userRepository, roleRepository, refreshTokenRepository,
-                passwordEncoder, authenticationManager, jwtService, userMapper, otpService,
+                passwordEncoder, authenticationManager, jwtService, userMapper,
                 oauthIdentityRepository);
     }
 
@@ -126,7 +123,11 @@ class AuthServiceImplTest {
             assertThat(savedUser.getProfile().getFirstName()).isEqualTo("Awa");
             assertThat(savedUser.getProfile().getUser()).isEqualTo(savedUser);
 
-            verify(otpService).generateAndSend(eq("etudiant@campuslink.io"), eq(com.campuslink.enums.OtpType.EMAIL_VERIFICATION));
+            // Plus aucun code de vérification : le compte est actif et vérifié
+            // immédiatement, sinon l'inscrit restait bloqué sans moyen de se
+            // connecter (aucun email reçu).
+            assertThat(savedUser.getStatus()).isEqualTo(AccountStatus.ACTIVE);
+            assertThat(savedUser.isEmailVerified()).isTrue();
         }
 
         @Test
@@ -144,30 +145,6 @@ class AuthServiceImplTest {
                     .isInstanceOf(com.campuslink.exception.BadRequestException.class)
                     .hasMessageContaining("Homme ou Femme");
             verify(userRepository, never()).save(any());
-        }
-
-        @Test
-        void shouldPropagateOtpSchedulingFailure_insteadOfReportingSuccessfulRegistration() {
-            RegisterRequest request = RegisterRequest.builder()
-                    .email("nouveau@campuslink.io")
-                    .password("Secret123")
-                    .confirmPassword("Secret123")
-                    .firstName("Awa")
-                    .lastName("Kone")
-                    .build();
-
-            Role studentRole = Role.builder().name(RoleName.STUDENT).build();
-
-            when(userRepository.existsByEmail("nouveau@campuslink.io")).thenReturn(false);
-            when(roleRepository.findByName(RoleName.STUDENT)).thenReturn(Optional.of(studentRole));
-            when(passwordEncoder.encode("Secret123")).thenReturn("hashed-password");
-            when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
-            when(otpService.generateAndSend(any(), any()))
-                    .thenThrow(new RuntimeException("File d'email indisponible"));
-
-            assertThatThrownBy(() -> authService.register(request))
-                    .isInstanceOf(RuntimeException.class)
-                    .hasMessage("File d'email indisponible");
         }
 
         @Nested
