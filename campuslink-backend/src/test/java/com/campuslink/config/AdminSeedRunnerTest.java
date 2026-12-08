@@ -16,6 +16,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.Optional;
 
@@ -23,6 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -48,11 +51,23 @@ class AdminSeedRunnerTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private TransactionTemplate transactionTemplate;
+
     @InjectMocks
     private AdminSeedRunner runner;
 
     @BeforeEach
     void setUp() {
+        // Le runner n'ouvre la transaction qu'après avoir vérifié les variables :
+        // le mock exécute donc simplement le corps fourni. lenient() car les
+        // tests « no-op » ne doivent justement jamais passer par la transaction.
+        lenient().doAnswer(invocation -> {
+            java.util.function.Consumer<?> body = invocation.getArgument(0);
+            body.accept(null);
+            return null;
+        }).when(transactionTemplate).executeWithoutResult(any());
+
         // Par défaut : aucune variable d'environnement renseignée.
         ReflectionTestUtils.setField(runner, "adminEmail", "");
         ReflectionTestUtils.setField(runner, "adminPassword", "");

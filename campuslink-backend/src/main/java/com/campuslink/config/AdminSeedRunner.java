@@ -14,7 +14,7 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 
 /**
@@ -50,6 +50,7 @@ public class AdminSeedRunner implements ApplicationRunner {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
+    private final TransactionTemplate transactionTemplate;
 
     @Value("${campuslink.admin.email:}")
     private String adminEmail;
@@ -58,13 +59,21 @@ public class AdminSeedRunner implements ApplicationRunner {
     private String adminPassword;
 
     @Override
-    @Transactional
     public void run(ApplicationArguments args) {
         if (!StringUtils.hasText(adminEmail) || !StringUtils.hasText(adminPassword)) {
             log.debug("Seed admin ignore : campuslink.admin.email / campuslink.admin.password non renseignes.");
             return;
         }
 
+        // La transaction est ouverte seulement ici, apres la verification des
+        // variables : un @Transactional sur run() ouvrait une connexion a la
+        // base avant meme ce test, donc au demarrage, et faisait echouer
+        // l'application (context refresh annule) quand la base n'etait pas
+        // encore joignable, meme avec le seed desactive.
+        transactionTemplate.executeWithoutResult(status -> seedAdmin());
+    }
+
+    private void seedAdmin() {
         String normalizedEmail = adminEmail.trim().toLowerCase(java.util.Locale.ROOT);
 
         if (userRepository.findByEmail(normalizedEmail).isPresent()) {

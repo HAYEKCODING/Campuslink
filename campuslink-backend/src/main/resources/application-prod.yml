@@ -2,7 +2,23 @@ spring:
   jpa:
     show-sql: false
     hibernate:
-      ddl-auto: validate
+      # 'none' : le schéma est géré par les scripts database/*.sql, appliqués
+      # une fois à la main (voir README). 'validate' lisait l'intégralité des
+      # métadonnées du schéma Neon pendant le démarrage, avant que Tomcat
+      # n'ouvre le port : sur l'instance Render Free (0.1 CPU) ce travail
+      # dépassait le délai de détection de port de Render, d'où le
+      # « Port scan timeout reached, no open ports detected ». Repasser à
+      # 'validate' via DDL_AUTO=validate sur une instance plus confortable.
+      ddl-auto: ${DDL_AUTO:none}
+    # Sans accès aux métadonnées JDBC au démarrage, Hibernate ne peut pas
+    # deviner le dialecte depuis la connexion : il faut le nommer. Cela évite
+    # aussi toute connexion à Neon avant l'ouverture du port ; la base reste
+    # jointe à la première requête réelle.
+    database-platform: ${DB_DIALECT:org.hibernate.dialect.PostgreSQLDialect}
+    properties:
+      hibernate:
+        boot:
+          allow_jdbc_metadata_access: false
     open-in-view: false
 
   datasource:

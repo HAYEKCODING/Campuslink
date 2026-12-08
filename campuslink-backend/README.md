@@ -191,7 +191,7 @@ Une fois l'application démarrée :
 | Profil  | Usage                                   |
 |---------|------------------------------------------|
 | `dev`   | Développement local (logs verbeux, `ddl-auto: update`) |
-| `prod`  | Production (`ddl-auto: validate`, logs réduits)         |
+| `prod`  | Production (`ddl-auto: none`, logs réduits)             |
 | `test`  | Tests automatisés (H2 en mémoire)                       |
 
 Activation via la variable d'environnement `SPRING_PROFILES_ACTIVE`.
@@ -626,7 +626,8 @@ psql -U postgres -d campuslink_db -f database/schema.postgresql.sql
 
 > En développement, `ddl-auto: update` (profil `dev`) peut aussi générer le schéma
 > automatiquement à partir des entités JPA. `database/schema.sql` reste la source
-> de vérité pour la production (profil `prod`, `ddl-auto: validate`).
+> de vérité pour la production (profil `prod`, `ddl-auto: none` : le schéma n'est
+> jamais modifié ni vérifié au démarrage, les migrations sont appliquées à la main).
 >
 > Pour mettre à jour une base PostgreSQL déjà déployée avec les préférences de
 > visibilité et de notifications, exécuter une fois
@@ -636,8 +637,10 @@ psql -U postgres -d campuslink_db -f database/schema.postgresql.sql
 >
 > Avant de déployer une version qui ajoute le blocage des membres, exécuter une fois
 > [`database/migration-user-blocks.postgresql.sql`](./database/migration-user-blocks.postgresql.sql)
-> sur la base PostgreSQL de production. `ddl-auto: validate` vérifie le schéma mais
-> ne crée pas les tables manquantes.
+> sur la base PostgreSQL de production. Le profil `prod` ne vérifie ni ne crée le
+> schéma (`ddl-auto: none`) : une migration oubliée se manifeste à la première
+> requête concernée, pas au démarrage. Pour retrouver l'ancien contrôle, définir
+> `DDL_AUTO=validate` sur une instance offrant assez de CPU.
 >
 > Pour rendre les nouvelles sessions renouvelables jusqu'à leur révocation, exécuter
 > [`database/migration-persistent-refresh-tokens.postgresql.sql`](./database/migration-persistent-refresh-tokens.postgresql.sql)
@@ -738,7 +741,7 @@ Voir le fichier [`.env.example`](./.env.example) pour la liste complète.
    | `WEBRTC_STUN_URLS` | `stun:stun.l.google.com:19302` (ou service STUN choisi) |
    | `WEBRTC_TURN_URLS` | URI du serveur TURN, si disponible |
    | `WEBRTC_TURN_SHARED_SECRET` | Secret partagé privé du serveur TURN compatible coturn REST |
-   | `JAVA_TOOL_OPTIONS` | Par défaut dans le Dockerfile : heap max à 60 % de la mémoire du conteneur, initial à 20 %, Serial GC. Augmenter la mémoire du service Render si le démarrage échoue encore avec `Java heap space`. |
+   | `JAVA_TOOL_OPTIONS` | Par défaut dans le Dockerfile : heap max à 50 % de la mémoire du conteneur, initial à 15 %, metaspace plafonné à 192 Mo, Serial GC, compilateur C1 seul. Augmenter la mémoire du service Render si le démarrage échoue encore avec `Java heap space`. |
 
 4. Aucun disque persistant Render n'est nécessaire pour les pièces jointes stockées sur Cloudinary.
 5. Sur une base Neon existante, exécuter `database/migration-chat-media.postgresql.sql`, puis `database/migration-profile-preferences.postgresql.sql` (si ce n'est pas déjà fait)
